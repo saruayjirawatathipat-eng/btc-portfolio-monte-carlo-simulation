@@ -1,0 +1,717 @@
+//@version=6
+indicator("Wedge Finder + RSI", shorttitle="Wedge", overlay=false, max_lines_count=500, max_labels_count=500, max_bars_back=1000)
+
+// Rules: MWC's wedge lesson (rising wedge video) + his ETH 5m Telegram walkthrough.
+// - Rising wedge: both lines rise, the gap between them shrinks (lower line steeper). Bearish: breaks DOWN.
+// - Falling wedge: both lines fall, the gap shrinks (upper line steeper). Bullish: breaks UP.
+// - Price can enter from either side: touch 1 can be on either line.
+//   Touch 1 is a swing that is the high (low) of the bars before it, or the high (low) since price came
+//   into the wedge from beyond the other line.
+// - Touch 2 is a real test of the other line, not a small bounce off the first line.
+// - 5 separate trend touches, alternating between the lines (3 on one line, 2 on the other).
+//   A cluster of wicks counts as one touch if the other line is not tested in between.
+// - Lines rest on candle BODIES; wicks may poke through a little.
+// - Signal: a candle CLOSES through the breaking line after touch 5.
+// - Target: measured move = wedge height at its widest, applied from point 5 (or from the break).
+// Only complete wedges are drawn.
+// ---------- inputs: show / hide (first in the settings so it is easy to find)
+showLines = input.bool(true, "Show wedge lines", group="Show / hide on the chart", tooltip="Untick to hide the lines. Wedges are still found, and the entry triangles and alerts still work.", display=display.none)
+showNums  = input.bool(true, "Show touch numbers (1-5)", group="Show / hide on the chart", display=display.none)
+showDiv   = input.bool(true, "Show RSI divergence lines", group="Show / hide on the chart", display=display.none)
+showSig   = input.bool(true, "Show entry triangles", group="Show / hide on the chart", display=display.none)
+doneMode  = input.string("When its TP or SL is hit", "Remove a wedge after it breaks", options=["When its TP or SL is hit", "After N candles", "As soon as it breaks", "Keep it"], group="Show / hide on the chart", tooltip="Clears old wedges off the chart. The lines, numbers and RSI divergence line go; the entry triangle stays. 'When its TP or SL is hit' also removes it after N candles if neither is hit. Applies to the higher-timeframe wedge too.", display=display.none)
+doneBars  = input.int(50, "N candles", minval=1, maxval=1000, group="Show / hide on the chart", tooltip="Counted in candles of the wedge's own timeframe (HTF candles for the higher-timeframe wedge).", display=display.none)
+keepN     = input.int(2, "Most broken wedges kept on the chart", minval=0, maxval=50, group="Show / hide on the chart", tooltip="The oldest goes first when there are more. 0 = remove each wedge as soon as it breaks.", display=display.none)
+// ---------- inputs: wedge
+tolAtr   = input.float(0.3, "Touch tolerance (x ATR)", minval=0.0, step=0.05, group="Wedge", tooltip="How close a wick must come to a line to count as a test. Lines rest on candle BODIES: wicks may poke through a little (deviations), bodies may not.", display=display.none)
+maxRatio = input.float(0.65, "Max width at touch 5 / width at touch 1", minval=0.1, maxval=1.0, step=0.05, group="Wedge", display=display.none)
+minFlat  = input.float(0.3, "Flatter line: min slope vs the steeper line", minval=0.0, maxval=1.0, step=0.05, group="Wedge", tooltip="Both lines must slope the same way. 0.3 = the flatter line must slope at least 30% as much as the steeper one, so flat-topped / flat-bottomed triangles are not counted.", display=display.none)
+p1Look   = input.int(20, "Touch 1 must be the high / low of the last N bars", minval=1, maxval=200, group="Wedge", tooltip="Where the wedge starts: touch 1 on the upper line is the highest high of the N bars before it; touch 1 on the lower line is the lowest low. It also counts if price came into the wedge from the other side: touch 1 is then the highest high (lowest low) since the lowest low (highest high) of those N bars, and that low (high) must be beyond the other wedge line.", display=display.none)
+maxSpan  = input.int(150, "Max wedge length (bars)", minval=20, maxval=400, group="Wedge", display=display.none)
+scanBars = input.int(1500, "Look for wedges on the last N bars", minval=200, maxval=20000, group="Wedge", tooltip="The script looks for a new wedge on every candle. Raise this to see older wedges; if TradingView says the script takes too long, lower it.", display=display.none)
+colBear  = input.color(color.purple, "Rising wedge (short)", group="Wedge", display=display.none)
+colBull  = input.color(color.blue, "Falling wedge (long)", group="Wedge", display=display.none)
+// ---------- inputs: quality
+minGap    = input.int(3, "Min bars between tests", minval=1, group="Quality", display=display.none)
+maxSeg    = input.float(0.6, "Max gap between tests (x wedge length)", minval=0.1, maxval=1.0, step=0.05, group="Quality", tooltip="No gap between two touches may be longer than this share of the wedge (point 1 to touch 5). 1 = no limit. Keeps out wedges whose touch 1 sits alone, far from the other four. My rule, not MWC's.", display=display.none)
+minLen    = input.int(15, "Min wedge length, point 1 to test 5 (bars)", minval=5, group="Quality", display=display.none)
+minW1     = input.float(3.0, "Min wedge height at point 1 (x ATR)", minval=0.0, step=0.5, group="Quality", display=display.none)
+maxPierce = input.int(2, "Max wicks poking through each line", minval=0, group="Quality", display=display.none)
+maxDev    = input.float(1.5, "Max wick poke beyond a line (x ATR)", minval=0.0, step=0.25, group="Quality", display=display.none)
+// ---------- inputs: higher-timeframe wedge
+showHtf   = input.bool(false, "Show higher-timeframe wedge", group="Higher-timeframe wedge", display=display.none)
+htfTf     = input.timeframe("60", "Higher timeframe", group="Higher-timeframe wedge", display=display.none)
+htfAlerts = input.bool(true, "Alert when price touches an HTF wedge line", group="Higher-timeframe wedge", display=display.none)
+colHBear  = input.color(color.new(color.purple, 55), "HTF rising wedge", group="Higher-timeframe wedge", display=display.none)
+colHBull  = input.color(color.new(color.blue, 55), "HTF falling wedge", group="Higher-timeframe wedge", display=display.none)
+// ---------- inputs: RSI
+rsiLen   = input.int(14, "RSI length", minval=1, group="RSI", display=display.none)
+rsiSrc   = input.source(close, "RSI source", group="RSI", display=display.none)
+maType   = input.string("SMA", "RSI-based MA type", options=["None", "SMA", "EMA", "SMMA (RMA)", "WMA", "VWMA"], group="RSI", display=display.none)
+maLen    = input.int(14, "RSI-based MA length", minval=1, group="RSI", display=display.none)
+rsiMode  = input.string("Off", "RSI filter", options=["Off", "Divergence required"], group="RSI", tooltip="Optional extra filter (not part of the wedge rules). Compares the RSI at the last two touches of the line that is NOT broken. Short (rising wedge): RSI makes a lower high. Long (falling wedge): RSI makes a higher low.", display=display.none)
+// ---------- inputs: trade
+tpMode   = input.string("Measured move from point 5", "Take profit", options=["Measured move from point 5", "Measured move from the break"], group="Trade", tooltip="Measured move = the wedge height at its widest part (touch 1). MWC's video applies it from point 5 (point E); his Telegram walkthrough applies it to the break.", display=display.none)
+bufTicks = input.int(2, "Stop buffer (ticks)", minval=0, group="Trade", display=display.none)
+minRR    = input.float(1.5, "Min reward:risk", minval=0.0, step=0.1, group="Trade", display=display.none)
+minTgt   = input.float(0.0, "Min target distance %", minval=0.0, step=0.05, group="Trade", tooltip="MWC: at normal fees look for moves of 0.5% or more", display=display.none)
+
+rsiV = ta.rsi(rsiSrc, rsiLen)
+
+// ---------- RSI pane, styled like TradingView's built-in RSI
+maCalc(float src, int len, string t) =>
+    switch t
+        "SMA"        => ta.sma(src, len)
+        "EMA"        => ta.ema(src, len)
+        "SMMA (RMA)" => ta.rma(src, len)
+        "WMA"        => ta.wma(src, len)
+        "VWMA"       => ta.vwma(src, len)
+        => na
+rsiMA = maCalc(rsiV, maLen, maType)
+
+rsiPlot   = plot(rsiV, "RSI", color=#7E57C2)
+upperBand = hline(70, "RSI Upper Band", color=#787B86)
+hline(50, "RSI Middle Band", color=color.new(#787B86, 50))
+lowerBand = hline(30, "RSI Lower Band", color=#787B86)
+fill(upperBand, lowerBand, color=color.rgb(126, 87, 194, 90), title="RSI Background Fill")
+midPlot = plot(50, color=na, editable=false, display=display.none)
+fill(rsiPlot, midPlot, 100, 70, top_color=color.new(color.green, 0), bottom_color=color.new(color.green, 100), title="Overbought Gradient Fill")
+fill(rsiPlot, midPlot, 30, 0, top_color=color.new(color.red, 100), bottom_color=color.new(color.red, 0), title="Oversold Gradient Fill")
+plot(rsiMA, "RSI-based MA", color=color.yellow, display=maType == "None" ? display.none : display.all)
+
+
+// =====================================================================
+// Wedge engine.
+// u   = side of touch 1: 1 = upper line ("A line" starts at a high), -1 = lower line (A line starts at a low).
+//       The other line ("B line") starts at touch 2.
+// fam = -1 rising wedge (breaks DOWN through the lower line), 1 falling wedge (breaks UP through the upper line).
+// =====================================================================
+
+// Line from (xa, ya) that rests on the candle BODIES from xa+1 to xb:
+// over every body top (overTops) or under every body bottom.
+bodyTangent(int xa, float ya, int xb, bool overTops) =>
+    float s = na
+    for j = xa + 1 to xb
+        int k = bar_index - j
+        float v = overTops ? math.max(open[k], close[k]) : math.min(open[k], close[k])
+        float sj = (v - ya) / (j - xa)
+        if na(s) or (overTops ? sj > s : sj < s)
+            s := sj
+    s
+
+// One candle (k bars ago, bar number j) against both lines. A touch of one line only counts;
+// touches of the same line with no touch of the other line in between are ONE touch (MWC's cluster rule).
+touchStep(int u, int j, int k, float Av, float Bv, bool bOn, float tol, array<int> tx, array<float> ty, array<int> tl, array<int> tf) =>
+    bool tA = u == 1 ? high[k] >= Av - tol : low[k] <= Av + tol
+    bool tB = bOn and (u == 1 ? low[k] <= Bv + tol : high[k] >= Bv - tol)
+    if tA != tB
+        int  ln = tA ? 1 : 2
+        bool wantHigh = (ln == 1) == (u == 1)
+        float ext = wantHigh ? high[k] : low[k]
+        int n = array.size(tx)
+        if array.get(tl, n - 1) == ln
+            float cur = array.get(ty, n - 1)
+            if wantHigh ? ext > cur : ext < cur
+                array.set(tx, n - 1, j)
+                array.set(ty, n - 1, ext)
+        else
+            array.push(tx, j)
+            array.push(ty, ext)
+            array.push(tl, ln)
+            array.push(tf, j)
+    tA != tB
+
+walkTests(int u, int i, float y1, float sA, int x2, float y2, float sB, float tol, array<int> tx, array<float> ty, array<int> tl, array<int> tf) =>
+    array.clear(tx)
+    array.clear(ty)
+    array.clear(tl)
+    array.clear(tf)
+    array.push(tx, i)
+    array.push(ty, y1)
+    array.push(tl, 1)
+    array.push(tf, i)
+    for j = i + 1 to bar_index
+        touchStep(u, j, bar_index - j, y1 + sA * (j - i), y2 + sB * (j - x2), j >= x2, tol, tx, ty, tl, tf)
+
+// Point 2 at bar x2 (price y2), B line slope sB: is this a complete, clean 5-touch wedge whose touch 5 is happening now?
+checkW(int u, int i, float y1, float sA, int x2, float y2, float sB, float a, float tol, float ratio, float flat, int mGap, float mSeg, int mLen, float mW1, int mPierce, float mDev, array<int> tx, array<float> ty, array<int> tl, array<int> tf) =>
+    bool  up  = u == 1
+    float sU  = up ? sA : sB
+    float sL  = up ? sB : sA
+    int   fam = sU > 0 and sL > 0 and sL > sU ? -1 : sU < 0 and sL < 0 and sU < sL ? 1 : 0
+    bool good = fam != 0 and math.min(math.abs(sU), math.abs(sL)) >= flat * math.max(math.abs(sU), math.abs(sL))
+    if good
+        walkTests(u, i, y1, sA, x2, y2, sB, tol, tx, ty, tl, tf)
+        // exactly 5 tests, touch 5 is now, and point 2 is the furthest wick of the second test
+        good := array.size(tx) == 5 and bar_index - array.get(tf, 4) <= 2 and array.get(tx, 1) == x2
+    if good
+        int   x5 = array.get(tf, 4)
+        float w1 = (y1 - (y2 + sB * (i - x2))) * u
+        float w5 = ((y1 + sA * (x5 - i)) - (y2 + sB * (x5 - x2))) * u
+        good := w1 >= mW1 * a and w5 > 0 and w5 < ratio * w1 and x5 - i >= mLen
+        // touches spread out: none closer than mGap bars (and, if set, no gap longer than mSeg x the wedge)
+        for q = 1 to 4
+            int d = array.get(tx, q) - array.get(tx, q - 1)
+            if d < mGap or (mSeg < 1.0 and d > mSeg * (x5 - i))
+                good := false
+        // not squeezed into the tip: room for 4 touch-widths at every touch
+        for q = 0 to 4
+            int xq = array.get(tx, q)
+            float wq = ((y1 + sA * (xq - i)) - (y2 + sB * (xq - x2))) * u
+            if wq < 4 * tol
+                good := false
+        // wicks through the lines: few and shallow (bodies never cross: the lines rest on them)
+        if good
+            int   cA = 0
+            int   cB = 0
+            float mx = 0.0
+            for j = i + 1 to x5
+                int k = bar_index - j
+                float lA = y1 + sA * (j - i)
+                float dA = up ? high[k] - lA : lA - low[k]
+                if dA > tol
+                    cA += 1
+                mx := math.max(mx, dA)
+                if j > x2
+                    float lB = y2 + sB * (j - x2)
+                    float dB = up ? lB - low[k] : high[k] - lB
+                    if dB > tol
+                        cB += 1
+                    mx := math.max(mx, dB)
+            good := cA <= mPierce and cB <= mPierce and mx <= mDev * a
+    [good, fam]
+
+// Try touch 1 at bar i on side u. ok = a complete, clean 5-touch wedge whose touch 5 is happening now.
+// Point 2 (the start of the B line) must be a real test of the other line, not a small bounce off the A line.
+// So every swing on the other side that is the furthest price has gone from touch 1 so far is tried as point 2,
+// oldest first, and the first one that makes a valid wedge is kept.
+// ent = bar number of the extreme price came in from (touch 1 rule b), or -1. With rule b that extreme
+// must be beyond the B line: above the upper line, or below the lower line.
+evalW(int u, int i, int ent, float a, float tol, float ratio, float flat, int mGap, float mSeg, int mLen, float mW1, int mPierce, float mDev, array<int> tx, array<float> ty, array<int> tl, array<int> tf) =>
+    bool  ok  = false
+    int   fam = 0
+    bool  up  = u == 1
+    float y1  = up ? high[bar_index - i] : low[bar_index - i]
+    float sA  = bodyTangent(i, y1, bar_index, up)
+    int   x2  = -1
+    float y2  = na
+    float sB  = na
+    float ext = na
+    for j = i + 1 to bar_index - 2
+        int k = bar_index - j
+        float v = up ? low[k] : high[k]
+        if na(ext) or (up ? v <= ext : v >= ext)
+            ext := v
+            // a swing: the next 2 candles do not go further
+            bool swing = up ? v <= math.min(low[k - 1], low[k - 2]) : v >= math.max(high[k - 1], high[k - 2])
+            if swing and j - i >= mGap
+                float s = bodyTangent(j, v, bar_index, not up)
+                if ent < 0 or (up ? low[bar_index - ent] <= v + s * (ent - j) : high[bar_index - ent] >= v + s * (ent - j))
+                    [g, f] = checkW(u, i, y1, sA, j, v, s, a, tol, ratio, flat, mGap, mSeg, mLen, mW1, mPierce, mDev, tx, ty, tl, tf)
+                    if g
+                        ok  := true
+                        fam := f
+                        x2  := j
+                        y2  := v
+                        sB  := s
+                        break
+    [ok, fam, y1, sA, x2, y2, sB]
+
+wedgeEngine(float r, float tolA, float ratio, int maxSp, int look, float flat, int scan, string tpm, int bufT, int mGap, float mSeg, int mLen, float mW1, int mPierce, float mDev) =>
+    int   pv     = 2
+    float a14    = ta.atr(14)
+    float tol    = tolA * a14
+    float hiLook = ta.highest(high, look)
+    float loLook = ta.lowest(low, look)
+    float hiPv   = ta.highest(high, pv)
+    float loPv   = ta.lowest(low, pv)
+    var int   fam = 0       // active wedge: 0 none
+    var int   wf  = 0       // family of the latest wedge (kept after it ends)
+    var int   wu  = 0       // side of touch 1 of the latest wedge
+    var int   wid = 0
+    var int   x1 = 0
+    var float y1 = na
+    var float sA = na
+    var int   x2 = 0
+    var float y2 = na
+    var float sB = na
+    var int   lastT = 0
+    var int   cur = 0
+    var bool  in5 = false
+    var float waitB = 5.0
+    var int   lastEnd = -1
+    var array<int>   tx = array.new<int>()
+    var array<float> ty = array.new<float>()
+    var array<int>   tl = array.new<int>()
+    var array<int>   tf = array.new<int>()
+    // only CLOSED candles decide: a live candle that is still forming never breaks, cancels or creates a wedge
+    bool  cf  = barstate.isconfirmed
+    int   st  = 0           // this bar: 1 new wedge, 2 broke (signal), 3 removed
+    int   sig = 0
+    float en = na
+    float sl = na
+    float tp = na
+    float rr = na
+    // ---- follow the active wedge (closed candles decide)
+    if fam != 0 and cf
+        float Av = y1 + sA * (bar_index - x1)
+        float Bv = y2 + sB * (bar_index - x2)
+        float U  = wu == 1 ? Av : Bv
+        float L  = wu == 1 ? Bv : Av
+        float Bk = fam == -1 ? L : U          // line that must break
+        float Op = fam == -1 ? U : L          // opposite line
+        int   bkId = (fam == 1) == (wu == 1) ? 1 : 2
+        int   opId = 3 - bkId
+        bool  brk = fam == -1 ? close < Bk : close > Bk
+        bool  inv = fam == -1 ? close > Op : close < Op
+        if brk
+            // stop: beyond the opposite line, or the extreme since its last touch, whichever is further
+            int fromX = x1
+            for q = 4 to 0
+                if array.get(tl, q) == opId
+                    fromX := array.get(tx, q)
+                    break
+            float ex = na
+            for j = fromX to bar_index
+                int k = bar_index - j
+                float v = fam == -1 ? high[k] : low[k]
+                if na(ex) or (fam == -1 ? v > ex : v < ex)
+                    ex := v
+            en := close
+            sl := fam == -1 ? math.max(ex, Op) + bufT * syminfo.mintick : math.min(ex, Op) - bufT * syminfo.mintick
+            float w1 = math.abs(y1 - (y2 + sB * (x1 - x2)))
+            tp := tpm == "Measured move from the break" ? en + fam * w1 : array.get(ty, 4) + fam * w1
+            float risk = math.abs(en - sl)
+            rr := risk > 0 ? fam * (tp - en) / risk : 0.0
+            sig := fam
+            st  := 2
+            lastEnd := bar_index
+            fam := 0
+        else
+            bool tOp = fam == -1 ? high >= Op - tol : low <= Op + tol
+            bool tBk = fam == -1 ? low <= Bk + tol : high >= Bk - tol
+            if tOp != tBk
+                lastT := bar_index
+                int ln = tOp ? opId : bkId
+                if ln != cur
+                    // a NEW touch of the opposite line after touch 5 = no longer a 5-touch wedge
+                    cur := ln
+                    in5 := false
+                    if ln == opId
+                        inv := true
+                else if in5
+                    // still the touch-5 cluster: keep point 5 on its most extreme wick
+                    bool wantHigh = (ln == 1) == (wu == 1)
+                    float ext = wantHigh ? high : low
+                    if wantHigh ? ext > array.get(ty, 4) : ext < array.get(ty, 4)
+                        array.set(tx, 4, bar_index)
+                        array.set(ty, 4, ext)
+            if inv or bar_index - lastT > waitB or U - L <= 0
+                st  := 3
+                fam := 0
+    // ---- look for a new, complete wedge on every candle
+    if cf and fam == 0 and st == 0 and bar_index >= last_bar_index - scan and bar_index > maxSp + look + pv + 2
+        bool  got = false
+        int   bF  = 0
+        int   bU  = 0
+        int   bI  = -1
+        float bY1 = na
+        float bSA = na
+        int   bX2 = -1
+        float bY2 = na
+        float bSB = na
+        array<int>   bTx = array.new<int>()
+        array<float> bTy = array.new<float>()
+        array<int>   bTl = array.new<int>()
+        array<int>   bTf = array.new<int>()
+        for k = 8 to maxSp
+            int i = bar_index - k
+            if i < lastEnd
+                break
+            for f = 0 to 1
+                int  uu = f == 0 ? 1 : -1
+                // touch 1: a swing point (the next pv candles do not go further) that is either
+                // (a) the high (or low) of the look bars before it, or
+                // (b) the high (or low) since the opposite extreme of those bars: price came into the wedge from the
+                //     other side. (b) counts only if that extreme is beyond the other wedge line (checked in evalW).
+                bool sw   = uu == 1 ? high[k] >= hiPv[k - pv] : low[k] <= loPv[k - pv]
+                bool cand = sw and (uu == 1 ? high[k] >= hiLook[k + 1] : low[k] <= loLook[k + 1])
+                int  ent  = -1
+                if sw and not cand
+                    // the opposite extreme of the look bars before touch 1 (the latest one if equal)
+                    int   e  = -1
+                    float ev = na
+                    for m = 1 to look
+                        float v = uu == 1 ? low[k + m] : high[k + m]
+                        if na(ev) or (uu == 1 ? v < ev : v > ev)
+                            ev := v
+                            e  := m
+                    // touch 1 must be the high (or low) of the bars from that extreme to touch 1
+                    bool top = true
+                    for m = 1 to e
+                        if uu == 1 ? high[k + m] > high[k] : low[k + m] < low[k]
+                            top := false
+                            break
+                    if top
+                        cand := true
+                        ent  := i - e
+                if cand
+                    array<int>   qx = array.new<int>()
+                    array<float> qy = array.new<float>()
+                    array<int>   ql = array.new<int>()
+                    array<int>   qf = array.new<int>()
+                    [ok, eF, ey1, esA, ex2, ey2, esB] = evalW(uu, i, ent, a14, tol, ratio, flat, mGap, mSeg, mLen, mW1, mPierce, mDev, qx, qy, ql, qf)
+                    if ok
+                        // keep the oldest valid touch 1 (the biggest wedge)
+                        got := true
+                        bF  := eF
+                        bU  := uu
+                        bI  := i
+                        bY1 := ey1
+                        bSA := esA
+                        bX2 := ex2
+                        bY2 := ey2
+                        bSB := esB
+                        bTx := qx
+                        bTy := qy
+                        bTl := ql
+                        bTf := qf
+        if got
+            fam := bF
+            wf  := bF
+            wu  := bU
+            wid += 1
+            st  := 1
+            x1  := bI
+            y1  := bY1
+            sA  := bSA
+            x2  := bX2
+            y2  := bY2
+            sB  := bSB
+            tx  := bTx
+            ty  := bTy
+            tl  := bTl
+            tf  := bTf
+            lastT := array.get(bTf, 4)
+            cur := array.get(bTl, 4)
+            in5 := true
+            int mg = 0
+            for q = 1 to 4
+                mg := math.max(mg, array.get(bTx, q) - array.get(bTx, q - 1))
+            waitB := math.max(5.0, 1.5 * mg)
+    // ---- RSI divergence across the last two touches of the line that is NOT broken
+    bool  dv  = false
+    int   dX1 = na
+    int   dX2 = na
+    float dR1 = na
+    float dR2 = na
+    // only on the bar the wedge appears or breaks (keeps every look-back short)
+    if (st == 1 or st == 2) and array.size(tx) == 5
+        int opL = (wf == 1) == (wu == 1) ? 2 : 1
+        int found = 0
+        for q = 4 to 0
+            if array.get(tl, q) == opL
+                if found == 0
+                    dX2 := array.get(tx, q)
+                else
+                    dX1 := array.get(tx, q)
+                found += 1
+                if found == 2
+                    break
+        if found == 2
+            dR1 := r[bar_index - dX1]
+            dR2 := r[bar_index - dX2]
+            dv  := wf == 1 ? dR2 > dR1 : dR2 < dR1
+    [fam != 0, wid, wf, wu, st, sig, x1, y1, sA, x2, y2, sB, tx, ty, tl, en, sl, tp, rr, dv, dX1, dR1, dX2, dR2]
+
+// =====================================================================
+// Chart timeframe
+// =====================================================================
+[wAct, wId, wFam, wU, wSt, wSig, wX1, wY1, wSA, wX2, wY2, wSB, wTx, wTy, wTl, sEn, sSl, sTp, sRR, wDv, dX1, dR1, dX2, dR2] = wedgeEngine(rsiV, tolAtr, maxRatio, maxSpan, p1Look, minFlat, scanBars, tpMode, bufTicks, minGap, maxSeg, minLen, minW1, maxPierce, maxDev)
+
+var line  aLine = na
+var line  bLine = na
+var line  dLine = na
+var array<label> wLabels    = array.new<label>()
+var int drawnId = -1
+
+// a wedge that has broken, kept on the chart until the "Remove a wedge after it breaks" rule removes it
+type Done
+    line a
+    line b
+    line d
+    array<label> labs
+    int   side      // -1 short (rising wedge), 1 long (falling wedge)
+    float sl
+    float tp
+    int   brk       // bar of the break
+var array<Done> doneW = array.new<Done>()
+
+delDone(Done x) =>
+    if not na(x.a)
+        line.delete(x.a)
+    if not na(x.b)
+        line.delete(x.b)
+    if not na(x.d)
+        line.delete(x.d)
+    for lb in x.labs
+        label.delete(lb)
+    array.clear(x.labs)
+
+clearCurrent(line a, line b, line c, array<label> labs) =>
+    if not na(a)
+        line.delete(a)
+    if not na(b)
+        line.delete(b)
+    if not na(c)
+        line.delete(c)
+    for lb in labs
+        label.delete(lb)
+    array.clear(labs)
+
+color wc   = wFam == 1 ? colBull : colBear
+float aNow = wY1 + wSA * (bar_index - wX1)
+float bNow = wY2 + wSB * (bar_index - wX2)
+
+if wSt == 1 and wId != drawnId
+    clearCurrent(aLine, bLine, dLine, wLabels)
+    aLine := na
+    bLine := na
+    dLine := na
+    if showLines
+        aLine := line.new(wX1, wY1, bar_index, aNow, color=wc, width=2, force_overlay=true)
+        bLine := line.new(wX2, wY2, bar_index, bNow, color=wc, width=2, force_overlay=true)
+    if showNums
+        for q = 0 to 4
+            bool isHigh = (array.get(wTl, q) == 1) == (wU == 1)
+            label nl = label.new(array.get(wTx, q), array.get(wTy, q), str.tostring(q + 1), style=isHigh ? label.style_label_down : label.style_label_up, color=color.new(wc, 40), textcolor=color.white, size=size.tiny, force_overlay=true)
+            array.push(wLabels, nl)
+    if showDiv and wDv
+        dLine := line.new(dX1, dR1, dX2, dR2, color=wc, width=2)
+    drawnId := wId
+
+if wAct
+    if not na(aLine)
+        line.set_xy2(aLine, bar_index, aNow)
+        line.set_xy2(bLine, bar_index, bNow)
+    if array.size(wLabels) == 5
+        label.set_xy(array.get(wLabels, 4), array.get(wTx, 4), array.get(wTy, 4))
+
+// ---------- the break: a close through the breaking line after touch 5
+bool shortSig = false
+bool longSig  = false
+if wSt == 2
+    if not na(aLine)
+        line.set_xy2(aLine, bar_index, aNow)
+        line.set_xy2(bLine, bar_index, bNow)
+    float reward = wSig * (sTp - sEn)
+    bool  rsiOk  = rsiMode == "Off" or wDv
+    bool  ok     = rsiOk and reward > 0 and sRR >= minRR and reward / sEn * 100 >= minTgt
+    if ok
+        shortSig := wSig == -1
+        longSig  := wSig == 1
+        string side = wSig == -1 ? "SHORT (rising wedge)" : "LONG (falling wedge)"
+        string txt = side + "\nEntry " + str.tostring(sEn, format.mintick) + "\nSL " + str.tostring(sSl, format.mintick) + "\nTP " + str.tostring(sTp, format.mintick) + "\nRR " + str.tostring(sRR, "#.##") + (wDv ? "\nRSI divergence" : "")
+        alert("Wedge " + txt, alert.freq_once_per_bar_close)
+    // the broken wedge stays on the chart until the removal rule below takes it away
+    array.push(doneW, Done.new(aLine, bLine, dLine, array.copy(wLabels), wSig, sSl, sTp, bar_index))
+    array.clear(wLabels)
+    aLine := na
+    bLine := na
+    dLine := na
+
+if wSt == 3
+    clearCurrent(aLine, bLine, dLine, wLabels)
+    aLine := na
+    bLine := na
+    dLine := na
+
+// ---------- remove broken wedges (closed candles decide)
+if barstate.isconfirmed and array.size(doneW) > 0
+    for q = array.size(doneW) - 1 to 0
+        Done x = array.get(doneW, q)
+        int  age = bar_index - x.brk
+        bool hit = age > 0 and (x.side == -1 ? (low <= x.tp or high >= x.sl) : (high >= x.tp or low <= x.sl))
+        bool gone = switch doneMode
+            "When its TP or SL is hit" => hit or age >= doneBars
+            "After N candles"          => age >= doneBars
+            "As soon as it breaks"     => true
+            => false
+        if gone
+            delDone(x)
+            array.remove(doneW, q)
+while array.size(doneW) > keepN
+    delDone(array.shift(doneW))
+
+// =====================================================================
+// Higher-timeframe wedge: same engine, run on the HTF.
+// Values of the last CLOSED HTF bar only (no repainting).
+// =====================================================================
+timeAt(array<int> tx, int q) =>
+    int out = na
+    if array.size(tx) > q
+        out := time[bar_index - array.get(tx, q)]
+    out
+
+priceAt(array<float> ty, int q) =>
+    float out = na
+    if array.size(ty) > q
+        out := array.get(ty, q)
+    out
+
+htfWrap(int rl, int scan, float tolA, float ratio, int maxSp, int look, float flat, string tpm, int bufT, int mGap, float mSeg, int mLen, float mW1, int mPierce, float mDev) =>
+    float r = ta.rsi(close, rl)
+    [act, wid, wf, wu, st, sig, x1, y1, sA, x2, y2, sB, tx, ty, tl, en, sl, tp, rr, dv, a1, b1, a2, b2] = wedgeEngine(r, tolA, ratio, maxSp, look, flat, scan, tpm, bufT, mGap, mSeg, mLen, mW1, mPierce, mDev)
+    var int hs = 0             // 1 active, 2 broke, 0 none
+    if st == 1
+        hs := 1
+    else if st == 2
+        hs := 2
+    else if st == 3
+        hs := 0
+    float msPerBar = timeframe.in_seconds(timeframe.period) * 1000.0
+    float aMs  = sA / msPerBar
+    float bMs  = sB / msPerBar
+    // bar times are read only while the wedge is young, so look-backs stay short
+    var int t1 = na
+    var int t2 = na
+    var int c1 = na
+    var int c2 = na
+    var int c3 = na
+    var int c4 = na
+    var int c5 = na
+    if st == 1
+        t1 := time[bar_index - x1]
+        t2 := time[bar_index - x2]
+        c1 := timeAt(tx, 0)
+        c2 := timeAt(tx, 1)
+        c3 := timeAt(tx, 2)
+        c4 := timeAt(tx, 3)
+    if st == 1 or act
+        c5 := timeAt(tx, 4)
+    float p1 = priceAt(ty, 0)
+    float p2 = priceAt(ty, 1)
+    float p3 = priceAt(ty, 2)
+    float p4 = priceAt(ty, 3)
+    float p5 = priceAt(ty, 4)
+    var float bSl = na
+    var float bTp = na
+    if st == 2
+        bSl := sl
+        bTp := tp
+    [hs[1], wid[1], wf[1], wu[1], t1[1], y1[1], aMs[1], t2[1], y2[1], bMs[1], c1[1], c2[1], c3[1], c4[1], c5[1], p1[1], p2[1], p3[1], p4[1], p5[1], bSl[1], bTp[1]]
+
+bool htfOn = showHtf and timeframe.in_seconds(htfTf) > timeframe.in_seconds()
+// When the HTF wedge is off (or the HTF is not higher than the chart), the HTF engine is not run over the history.
+// Before this, a weekly chart made it scan years of 1h candles and the script could time out and draw nothing.
+string htfReq = htfOn ? htfTf : timeframe.period
+[hSt, hId, hFam, hU, hT1, hY1, hSA, hT2, hY2, hSB, hc1, hc2, hc3, hc4, hc5, hp1, hp2, hp3, hp4, hp5, hSl, hTp] = request.security(syminfo.tickerid, htfReq, htfWrap(rsiLen, htfOn ? scanBars : 0, tolAtr, maxRatio, maxSpan, p1Look, minFlat, tpMode, bufTicks, minGap, maxSeg, minLen, minW1, maxPierce, maxDev), lookahead=barmerge.lookahead_on)
+
+var line hALine = na
+var line hBLine = na
+var array<label> hLabels = array.new<label>()
+var int hDrawnId = -1
+var bool  hDone = false     // the drawn HTF wedge has broken
+var int   hSide = 0
+var float hSlD  = na
+var float hTpD  = na
+var int   hBrkT = na
+
+float hANow  = hY1 + hSA * (time - hT1)
+float hBNow  = hY2 + hSB * (time - hT2)
+float hUpNow = hU == 1 ? hANow : hBNow
+float hLoNow = hU == 1 ? hBNow : hANow
+color hc = hFam == 1 ? colHBull : colHBear
+
+if htfOn and hSt == 1 and hId != hDrawnId
+    if not na(hALine)
+        line.delete(hALine)
+    if not na(hBLine)
+        line.delete(hBLine)
+    for lb in hLabels
+        label.delete(lb)
+    array.clear(hLabels)
+    hALine := na
+    hBLine := na
+    if showLines
+        hALine := line.new(hT1, hY1, time, hANow, xloc=xloc.bar_time, color=hc, width=4, force_overlay=true)
+        hBLine := line.new(hT2, hY2, time, hBNow, xloc=xloc.bar_time, color=hc, width=4, force_overlay=true)
+    if showNums
+        array<int>   hts = array.from(hc1, hc2, hc3, hc4, hc5)
+        array<float> hys = array.from(hp1, hp2, hp3, hp4, hp5)
+        for q = 0 to 4
+            // touches alternate: 1, 3, 5 on touch 1's line
+            bool isHigh = (q % 2 == 0) == (hU == 1)
+            label hl = label.new(array.get(hts, q), array.get(hys, q), "H" + str.tostring(q + 1), xloc=xloc.bar_time, style=isHigh ? label.style_label_down : label.style_label_up, color=hc, textcolor=color.white, size=size.small, force_overlay=true)
+            array.push(hLabels, hl)
+    hDrawnId := hId
+    hDone := false
+
+if htfOn and hSt == 1
+    if not na(hALine)
+        line.set_xy2(hALine, time, hANow)
+        line.set_xy2(hBLine, time, hBNow)
+    if array.size(hLabels) == 5
+        label.set_xy(array.get(hLabels, 4), hc5, hp5)
+
+if (not htfOn or hSt == 0) and hDrawnId != -1
+    if not na(hALine)
+        line.delete(hALine)
+    if not na(hBLine)
+        line.delete(hBLine)
+    for lb in hLabels
+        label.delete(lb)
+    array.clear(hLabels)
+    hALine := na
+    hBLine := na
+    hDrawnId := -1
+    hDone := false
+
+bool hActive    = htfOn and hSt == 1
+bool touchUp    = hActive and high >= hUpNow and low <= hUpNow
+bool touchLo    = hActive and low <= hLoNow and high >= hLoNow
+bool newTouchUp = touchUp and not touchUp[1]
+bool newTouchLo = touchLo and not touchLo[1]
+bool htfBroke   = htfOn and hSt == 2 and hSt[1] == 1
+
+// ---------- remove the HTF wedge after it breaks (same rule as the chart wedge; N counted in HTF candles)
+if htfBroke and hDrawnId != -1
+    hDone := true
+    hSide := hFam
+    hSlD  := hSl
+    hTpD  := hTp
+    hBrkT := time
+if hDone and hDrawnId != -1 and barstate.isconfirmed
+    bool hOld = time - hBrkT >= doneBars * timeframe.in_seconds(htfReq) * 1000.0
+    bool hHit = hSide == -1 ? (low <= hTpD or high >= hSlD) : (high >= hTpD or low <= hSlD)
+    bool hGone = switch doneMode
+        "When its TP or SL is hit" => hHit or hOld
+        "After N candles"          => hOld
+        "As soon as it breaks"     => true
+        => keepN == 0
+    if hGone
+        if not na(hALine)
+            line.delete(hALine)
+        if not na(hBLine)
+            line.delete(hBLine)
+        for lb in hLabels
+            label.delete(lb)
+        array.clear(hLabels)
+        hALine := na
+        hBLine := na
+        hDrawnId := -1
+        hDone := false
+string hName = (hFam == 1 ? "falling wedge" : "rising wedge") + " (" + htfTf + ")"
+if htfAlerts and newTouchUp
+    alert("HTF " + hName + ": price touching the UPPER line at " + str.tostring(hUpNow, format.mintick), alert.freq_once_per_bar)
+if htfAlerts and newTouchLo
+    alert("HTF " + hName + ": price touching the LOWER line at " + str.tostring(hLoNow, format.mintick), alert.freq_once_per_bar)
+if htfAlerts and htfBroke
+    alert("HTF " + hName + " has BROKEN " + (hFam == 1 ? "up" : "down"), alert.freq_once_per_bar)
+
+plotshape(showSig and shortSig, "Short", shape.triangledown, location.abovebar, colBear, size=size.small, force_overlay=true, display=display.all - display.status_line)
+plotshape(showSig and longSig, "Long", shape.triangleup, location.belowbar, colBull, size=size.small, force_overlay=true, display=display.all - display.status_line)
+alertcondition(shortSig, "Wedge short", "Rising wedge closed below its lower line after 5 touches: short setup")
+alertcondition(longSig, "Wedge long", "Falling wedge closed above its upper line after 5 touches: long setup")
+alertcondition(newTouchUp or newTouchLo, "HTF wedge line touch", "Price is touching a higher-timeframe wedge line")
+alertcondition(htfBroke, "HTF wedge break", "The higher-timeframe wedge has broken")

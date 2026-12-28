@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.pkl
+.env
+*.env
+# downloaded market data (re-download with btc-backtest/src/load.py)
+btc-backtest/data/

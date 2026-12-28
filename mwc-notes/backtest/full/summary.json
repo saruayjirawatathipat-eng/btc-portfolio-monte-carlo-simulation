@@ -1,0 +1,66 @@
+{
+ "playbook (stop>=0.4%)": {
+  "0.0005": {
+   "final": 76408.13,
+   "ret_pct": -23.59,
+   "trades": 224,
+   "win_rate": 36.2,
+   "avg_R_net": -0.116,
+   "pf": 0.71,
+   "max_dd_pct": -28.13,
+   "fees_usd": 37725.11
+  },
+  "0.0002": {
+   "final": 96478.69,
+   "ret_pct": -3.52,
+   "trades": 224,
+   "win_rate": 39.7,
+   "avg_R_net": -0.012,
+   "pf": 0.95,
+   "max_dd_pct": -19.42,
+   "fees_usd": 16899.55
+  },
+  "0.0": {
+   "final": 112691.82,
+   "ret_pct": 12.69,
+   "trades": 224,
+   "win_rate": 39.7,
+   "avg_R_net": 0.057,
+   "pf": 1.17,
+   "max_dd_pct": -14.79,
+   "fees_usd": 0.0
+  }
+ },
+ "tight stops allowed": {
+  "0.0005": {
+   "final": 3294.97,
+   "ret_pct": -96.71,
+   "trades": 677,
+   "win_rate": 26.7,
+   "avg_R_net": -0.615,
+   "pf": 0.4,
+   "max_dd_pct": -96.71,
+   "fees_usd": 103822.58
+  },
+  "0.0002": {
+   "final": 25397.17,
+   "ret_pct": -74.6,
+   "trades": 677,
+   "win_rate": 35.3,
+   "avg_R_net": -0.249,
+   "pf": 0.67,
+   "max_dd_pct": -75.01,
+   "fees_usd": 80280.18
+  },
+  "0.0": {
+   "final": 98636.74,
+   "ret_pct": -1.36,
+   "trades": 677,
+   "win_rate": 39.4,
+   "avg_R_net": -0.006,
+   "pf": 1.0,
+   "max_dd_pct": -36.11,
+   "fees_usd": 0.0
+  }
+ }
+}

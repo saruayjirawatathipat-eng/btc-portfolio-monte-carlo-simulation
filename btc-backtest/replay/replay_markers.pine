@@ -1,0 +1,104 @@
+//@version=6
+indicator("Replay test markers", overlay = true, max_labels_count = 500, max_lines_count = 500, max_boxes_count = 500)
+
+// Labels the 40 blind-replay-test setups (S01-S40) on their exact 1m signal candles.
+// Each row: id, signal candle time (ms UTC), zone touch time (ms UTC), side (1 long, -1 short),
+// entry, stop, target, zone top, zone bottom. Nothing about what happened after the signal.
+
+only = input.int(0, "Show only setup number (0 = all)", minval = 0, maxval = 40)
+
+var rows  = array.new_string()
+var ids   = array.new_string()
+var sigT  = array.new_float()
+var tchT  = array.new_float()
+var side  = array.new_float()
+var ent   = array.new_float()
+var stp   = array.new_float()
+var tgt   = array.new_float()
+var ztop  = array.new_float()
+var zbot  = array.new_float()
+var doneZ = array.new_bool()
+var doneS = array.new_bool()
+
+if barstate.isfirst
+    array.push(rows, "S01,1738879440000,1738871640000,-1,96514.9,96827.7,95613.5,97009.3,96131.1")
+    array.push(rows, "S02,1739208540000,1739207460000,1,97259.8,96941.1,98328.0,97030.8,96806.6")
+    array.push(rows, "S03,1741847640000,1741840740000,1,83064.2,82813.2,84307.1,83049.1,82813.9")
+    array.push(rows, "S04,1743678840000,1743678000000,1,83306.8,83016.4,83774.1,83086.5,82962.1")
+    array.push(rows, "S05,1744067640000,1744062960000,-1,79727.7,80055.4,77968.1,81200.0,79529.4")
+    array.push(rows, "S06,1748835540000,1748828160000,1,104860.0,104520.0,105823.6,105318.4,104336.3")
+    array.push(rows, "S07,1752609540000,1752601680000,-1,116428.9,116754.8,115678.1,117727.4,117550.8")
+    array.push(rows, "S08,1761793440000,1761786600000,-1,110654.7,110957.9,109670.6,111558.3,110533.6")
+    array.push(rows, "S09,1762223640000,1762220280000,-1,106891.9,107192.2,105750.1,107350.0,107189.0")
+    array.push(rows, "S10,1762562940000,1762562280000,1,103113.7,102807.6,104070.7,102551.3,102235.9")
+    array.push(rows, "S11,1765331040000,1765327740000,1,92203.1,91900.0,93200.0,92106.4,91765.5")
+    array.push(rows, "S12,1766079540000,1766078640000,1,86097.6,85555.2,89447.9,85485.2,85261.3")
+    array.push(rows, "S13,1767733440000,1767729900000,-1,92379.4,92668.7,91209.0,92735.3,92370.9")
+    array.push(rows, "S14,1768499340000,1768492680000,-1,96786.2,97047.6,95403.7,97100.0,96954.4")
+    array.push(rows, "S15,1769030820000,1769030280000,-1,90024.1,90312.4,87406.5,90427.6,90292.0")
+    array.push(rows, "S16,1769092140000,1769089980000,1,89532.0,89298.6,90309.5,89451.9,89317.9")
+    array.push(rows, "S17,1770193140000,1770192240000,1,76423.5,76218.3,76809.4,76212.7,76072.0")
+    array.push(rows, "S18,1770517740000,1770517200000,-1,69393.9,69666.0,68734.6,69673.6,69519.7")
+    array.push(rows, "S19,1770653340000,1770648000000,-1,69178.0,69687.5,68271.7,69768.0,69358.6")
+    array.push(rows, "S20,1772329140000,1772327460000,1,66623.5,66250.1,67735.0,65990.0,65891.0")
+    array.push(rows, "S21,1772497980000,1772497140000,1,68934.1,68600.0,69500.0,68694.5,68529.5")
+    array.push(rows, "S22,1773021240000,1773016560000,-1,66370.4,66604.9,65569.2,66730.0,66413.7")
+    array.push(rows, "S23,1773418260000,1773416520000,1,71804.8,71535.2,73870.0,71979.2,71476.4")
+    array.push(rows, "S24,1773771840000,1773768120000,-1,74417.0,74614.3,73330.3,74856.2,74340.2")
+    array.push(rows, "S25,1775075940000,1775070840000,1,68113.2,67927.0,69142.6,68055.0,67900.4")
+    array.push(rows, "S26,1775621340000,1775620020000,1,71471.5,71290.1,72200.0,71292.8,71186.0")
+    array.push(rows, "S27,1776188640000,1776179280000,1,74499.6,74200.2,76009.0,74764.5,74103.1")
+    array.push(rows, "S28,1777542240000,1777541460000,-1,76042.0,76245.0,75467.8,76445.0,76301.8")
+    array.push(rows, "S29,1780074240000,1780068900000,-1,73920.1,74119.3,72436.0,74177.0,73793.2")
+    array.push(rows, "S30,1780999500000,1780997580000,1,62768.6,62555.5,63499.9,62629.3,62506.8")
+    array.push(rows, "S31,1781705940000,1781705700000,-1,65225.3,65434.1,64525.0,65481.7,65383.6")
+    array.push(rows, "S32,1782692940000,1782688680000,-1,59181.0,59330.6,58888.0,59883.2,59606.7")
+    array.push(rows, "S33,1790093640000,1790091840000,-1,86133.7,86398.7,85405.9,86666.0,86536.0")
+    array.push(rows, "S34,1790892240000,1790890800000,1,84693.0,84475.0,85265.3,84462.6,84329.0")
+    array.push(rows, "S35,1794773040000,1794769800000,-1,64795.1,64976.8,64240.0,65327.0,65120.9")
+    array.push(rows, "S36,1794797400000,1794794520000,-1,65037.2,65333.8,64518.6,65365.8,65267.8")
+    array.push(rows, "S37,1794957840000,1794957060000,-1,64936.4,65247.0,63637.0,65425.5,65112.0")
+    array.push(rows, "S38,1795046400000,1795045620000,-1,62915.2,63266.0,62030.8,63264.2,63169.3")
+    array.push(rows, "S39,1796849040000,1796844960000,1,49992.1,49559.3,51104.4,49217.0,48681.7")
+    array.push(rows, "S40,1797014040000,1797013440000,-1,46788.8,46931.9,45620.9,47047.0,46821.0")
+    for r in rows
+        p = str.split(r, ",")
+        array.push(ids, array.get(p, 0))
+        array.push(sigT, str.tonumber(array.get(p, 1)))
+        array.push(tchT, str.tonumber(array.get(p, 2)))
+        array.push(side, str.tonumber(array.get(p, 3)))
+        array.push(ent, str.tonumber(array.get(p, 4)))
+        array.push(stp, str.tonumber(array.get(p, 5)))
+        array.push(tgt, str.tonumber(array.get(p, 6)))
+        array.push(ztop, str.tonumber(array.get(p, 7)))
+        array.push(zbot, str.tonumber(array.get(p, 8)))
+        array.push(doneZ, false)
+        array.push(doneS, false)
+
+HOUR = 3600000
+n = array.size(ids)
+
+if n > 0
+    for i = 0 to n - 1
+        if only == 0 or only == i + 1
+            zt = int(array.get(tchT, i))
+            if not array.get(doneZ, i) and zt >= time and zt < time_close
+                array.set(doneZ, i, true)
+                zid = array.get(ids, i)
+                box.new(zt, array.get(ztop, i), zt + 3 * HOUR, array.get(zbot, i), xloc = xloc.bar_time, border_color = color.orange, bgcolor = color.new(color.orange, 85), text = zid + " zone", text_color = color.orange, text_size = size.small)
+            st = int(array.get(sigT, i))
+            if not array.get(doneS, i) and st >= time and st < time_close
+                array.set(doneS, i, true)
+                isLong = array.get(side, i) > 0
+                e = array.get(ent, i)
+                s = array.get(stp, i)
+                t = array.get(tgt, i)
+                line.new(st, e, st + HOUR, e, xloc = xloc.bar_time, color = color.blue, width = 2)
+                line.new(st, s, st + HOUR, s, xloc = xloc.bar_time, color = color.red, width = 2)
+                line.new(st, t, st + HOUR, t, xloc = xloc.bar_time, color = color.green, width = 2)
+                head = array.get(ids, i) + (isLong ? " LONG" : " SHORT")
+                body = "entry " + str.tostring(e, "#,##0.0") + "\nstop " + str.tostring(s, "#,##0.0") + "\ntarget " + str.tostring(t, "#,##0.0")
+                lab_y = isLong ? low : high
+                lab_style = isLong ? label.style_label_up : label.style_label_down
+                lab_col = isLong ? color.teal : color.maroon
+                label.new(st, lab_y, head + "\n" + body, xloc = xloc.bar_time, style = lab_style, color = lab_col, textcolor = color.white, size = size.normal)

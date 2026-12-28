@@ -1,0 +1,64 @@
+{
+ "results": {
+  "playbook fees (0.05% market, 0.02% limit)": {
+   "final": 98712.17,
+   "ret_pct": -1.29,
+   "trades": 52,
+   "win_rate": 42.3,
+   "avg_R_net": -0.021,
+   "pf": 0.93,
+   "max_dd_pct": -7.09,
+   "fees_usd": 7357.36
+  },
+  "all market orders (0.05%)": {
+   "final": 97971.35,
+   "ret_pct": -2.03,
+   "trades": 52,
+   "win_rate": 40.4,
+   "avg_R_net": -0.036,
+   "pf": 0.89,
+   "max_dd_pct": -7.33,
+   "fees_usd": 8082.36
+  },
+  "no fees": {
+   "final": 106258.51,
+   "ret_pct": 6.26,
+   "trades": 52,
+   "win_rate": 44.2,
+   "avg_R_net": 0.12,
+   "pf": 1.41,
+   "max_dd_pct": -3.49,
+   "fees_usd": 0.0
+  }
+ },
+ "rejects": {
+  "A": {
+   "candidates": 13361,
+   "R-S RSI line break + Cipher B dot": 5274,
+   "R-K checklist (0.5% / 1.5x / 0.4%)": 453,
+   "R-L3 middle of the range": 3631,
+   "R-P9.1 weekend": 3904,
+   "R-P9.3 signals disagree": 41,
+   "R-P9.4 chasing": 8,
+   "R-T 50 EMA not on target side": 13
+  },
+  "B": {
+   "candidates": 133,
+   "R-P9.4 chasing": 4,
+   "R-S RSI line break + Cipher B dot": 30,
+   "R-L3 middle of the range": 32,
+   "R-P9.1 weekend": 41,
+   "R-K checklist (0.5% / 1.5x / 0.4%)": 7,
+   "R-B4 at the tip": 4
+  },
+  "C": {
+   "candidates": 795,
+   "R-C3 not at the level": 399,
+   "R-P9.1 weekend": 228,
+   "R-L3 middle of the range": 131,
+   "R-K checklist (0.5% / 1.5x / 0.4%)": 21,
+   "R-S RSI line break + Cipher B dot": 12,
+   "R-P9.3 signals disagree": 1
+  }
+ }
+}

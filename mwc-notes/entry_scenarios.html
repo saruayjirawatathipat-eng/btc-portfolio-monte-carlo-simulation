@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5m and 1m entry scenarios</title>
+<meta name="claude:search" content="Four worked BTC short-term trade examples drawn as candlestick charts. Each pairs a 1-hour chart with the zone, volume profile, Market Cipher B and RSI trendline break beside a 5-minute or 1-minute entry chart with the sweep, change of character, entry, stop and targets. Like a trading playbook or setup journal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#0d0f11,#eef1f3);--panel:light-dark(#d5dbe0,#22272b);--card:light-dark(#ffffff,#1c2024);--muted:light-dark(#475059,#a9b2ba);--grid:light-dark(#e6eaed,#2a3035);--zone:light-dark(rgba(70,82,94,.15),rgba(205,215,225,.11));--red:#e8251a;--up:light-dark(#0f8a63,#2fbf8c);--blue:light-dark(#1f5fd1,#7aa5ff);--vp:light-dark(rgba(31,95,209,.22),rgba(122,165,255,.25))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:clamp(24px,3vw,34px)}
+header{background:var(--panel)}
+header p{max-width:68ch;margin:12px 0 0;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:22px}
+.flow div{background:var(--card);padding:14px 16px;border-radius:6px}
+.flow b{display:block;font-family:"Inter Tight",sans-serif;font-size:17px;margin-bottom:4px}
+.flow span{color:var(--muted);font-size:15px}
+nav{display:flex;gap:8px;overflow-x:auto;margin-top:18px}
+nav a{flex:none;color:var(--ink);text-decoration:none;border:1px solid var(--muted);border-radius:99px;padding:10px 16px;font-size:15px;min-height:44px;display:inline-flex;align-items:center}
+nav a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+section.sc{border-top:1px solid var(--grid)}
+.tag{display:inline-block;font-size:14px;font-weight:600;padding:3px 10px;border-radius:4px;background:var(--panel);margin-bottom:10px}
+.tag.short{background:var(--red);color:#fff}.tag.long{background:var(--up);color:#fff}
+.lead{max-width:72ch;color:var(--muted);margin:10px 0 0}
+.charts{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:14px;margin-top:20px}
+@media(max-width:900px){.charts{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0;background:var(--card);border:1px solid var(--grid);border-radius:6px;padding:10px 6px 4px}
+figcaption{font-weight:600;font-size:15px;padding:0 6px 6px}
+svg{display:block;width:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--ink)}
+svg .m{fill:var(--muted)}
+.under{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}
+@media(max-width:700px){.under{grid-template-columns:minmax(0,1fr)}}
+.check{list-style:none;margin:0;padding:0}
+.check li{padding:7px 0 7px 30px;position:relative;border-bottom:1px solid var(--grid)}
+.check li::before{content:"";position:absolute;left:4px;top:12px;width:14px;height:14px;border-radius:50%;background:var(--up)}
+.check li.x::before{background:var(--red)}
+.check li.a::before{background:var(--blue)}
+.check small{display:block;color:var(--muted);font-size:14px}
+.trade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--grid);border:1px solid var(--grid);border-radius:6px;overflow:hidden;align-content:start}
+.trade div{background:var(--card);padding:10px 12px}
+.trade span{display:block;font-size:13px;color:var(--muted)}
+.trade b{font-family:"Inter Tight",sans-serif;font-size:20px;font-variant-numeric:tabular-nums}
+.trade .hl b{color:var(--red)}.trade i{display:block;font-style:normal;font-size:14px;color:var(--muted)}
+.why{margin:12px 0 0;max-width:72ch}
+.fix{background:var(--panel)}
+.fixes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:16px}
+.fixes div{background:var(--card);padding:16px;border-radius:6px}
+.fixes b{font-family:"Inter Tight",sans-serif;font-size:18px;display:block;margin-bottom:4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin-top:16px;background:var(--card);border-radius:6px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--grid);white-space:nowrap}
+th{font-size:14px;color:var(--muted);font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>5m and 1m entry scenarios</h1>
+<p>Four worked trades using strategy draft 1. In each one the 1h chart on the left gives the reason to trade, and the 5m or 1m chart on the right gives the exact entry, stop and targets.</p>
+<p class="note">The candles are drawn for teaching and are not real BTC price history. The levels follow the 58k–62k range from his videos.</p>
+<div class="flow">
+<div><b>1h is ready</b><span>Price is in the zone, Cipher B is at the band, and the RSI trendline has broken, all on a closed 1h candle.</span></div>
+<div><b>Drop to 5m or 1m</b><span>Wait for both: an RSI trendline break and a CHoCH (a candle closing through the last swing).</span></div>
+<div><b>Enter on that close</b><span>Stop beyond the sweep wick + 0.5 ATR. Take half at TP1 (POC or midline), then move the stop to breakeven.</span></div>
+</div>
+<nav class="scroll" aria-label="Scenarios"><a href="#s1">Short at range high (5m)</a><a href="#s2">Long at range low (1m)</a><a href="#s3">Long that fails (5m)</a><a href="#s4">Breakdown retest short (5m)</a><a href="#changes">What this changed</a></nav>
+</div></header>
+
+<main id="main"></main>
+
+<section class="band fix" id="changes"><div class="wrap">
+<h2>Two rules in draft 1 needed fixing</h2>
+<p class="lead">Drawing these trades out showed two rules that don't work as written. Both fixes are now in the draft file.</p>
+<div class="fixes">
+<div><b>Cipher B in breakout trades</b>On a breakdown retest (scenario 4), the Cipher B wave is in the middle, not at the top band, so the rule would block a good trade. Fix: for setup B, Cipher B only needs to turn in your direction and must not be at the opposite band.</div>
+<div><b>What the 1h close must break</b>"A 1h close through the zone" can't trigger before the stop does, because the stop already sits inside the zone. Fix: exit when a 1h candle closes back through the level the setup reclaimed (the range low in scenario 3). That saved 0.22R there.</div>
+</div>
+<h2 style="margin-top:36px">Position size for each trade</h2>
+<p class="lead">This example uses a $5,000 trading account risking 1% ($50) per trade. Leverage comes out of the stop distance; you never pick it first.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Scenario</th><th>Stop distance</th><th>Size</th><th>Notional</th><th>Leverage needed</th></tr></thead><tbody id="size"></tbody></table></div>
+</div></section>
+
+<script>
+{
+const f=n=>Math.round(n).toLocaleString('en-US');
+const rng=s=>()=>{s=(s*16807)%2147483647;return s/2147483647};
+function interp(wp,i){let k=0;while(k<wp.length-2&&i>wp[k+1][0])k++;const[a,p]=wp[k],[b,q]=wp[k+1];const t=Math.min(1,Math.max(0,(i-a)/(b-a)));return p+(q-p)*t}
+function candles(o){const r=rng(o.seed),C=[];let prev=interp(o.wp,0);
+ for(let i=0;i<o.n;i++){const ov=(o.over||{})[i]||{};const cp=(o.cap||[]).find(c=>i>=c[0]&&i<=c[1]);
+  let c=ov.c??interp(o.wp,i)+(r()-.5)*o.vol;if(cp&&ov.c==null)c=Math.max(cp[3]+5,Math.min(cp[2]-5,c));
+  const op=prev;let h=ov.h??Math.max(op,c)+r()*o.vol*.55,l=ov.l??Math.min(op,c)-r()*o.vol*.55;
+  if(cp){if(ov.h==null)h=Math.min(h,cp[2]);if(ov.l==null)l=Math.max(l,cp[3])}
+  h=Math.max(h,op,c);l=Math.min(l,op,c);C.push({o:op,c,h,l});prev=c}
+ return C}
+function line(o,n){const r=rng(o.seed||3);return Array.from({length:n},(_,i)=>interp(o.wp,i)+(r()-.5)*(o.noise??2))}
+const col={up:'var(--up)',red:'var(--red)',ink:'var(--ink)',blue:'var(--blue)',muted:'var(--muted)'};
+
+function draw(svg,S){
+ const W=svg.clientWidth||600,R=62,L=6,T=8,sh=74,gp=12;
+ const subs=[S.rsi&&'rsi',S.cb&&'cb'].filter(Boolean);const ph=S.h;const H=ph+subs.length*(sh+gp)+6;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';
+ const C=S.C,n=C.length,pw=W-L-R,x=i=>L+(i+.5)*pw/n,bw=Math.max(1.2,pw/n*.64);
+ let lo=Math.min(...C.map(c=>c.l),...(S.inc||[])),hi=Math.max(...C.map(c=>c.h),...(S.inc||[]));const pd=(hi-lo)*.07;lo-=pd;hi+=pd;
+ const y=p=>T+(hi-p)/(hi-lo)*(ph-T-4),cl=p=>Math.max(T,Math.min(ph-4,y(p)));
+ let g=`<rect x="${L}" y="${T}" width="${pw}" height="${ph-T-4}" fill="none" stroke="var(--grid)"/>`;
+ for(const z of S.zones||[])g+=`<rect x="${L}" width="${pw}" y="${cl(z[1])}" height="${cl(z[0])-cl(z[1])}" fill="var(--zone)"/><text x="${L+6}" y="${cl(z[1])+15}" class="m">${z[2]}</text>`;
+ if(S.vp){const B=40,ws=[];for(let b=0;b<B;b++){const p=lo+(b+.5)*(hi-lo)/B;ws.push(.06+S.vp.reduce((s,[c,w,sg])=>s+w*Math.exp(-(((p-c)/sg)**2)/2),0))}
+  const mx=Math.max(...ws),bh=(ph-T-4)/B;ws.forEach((w,b)=>{const p=lo+(b+1)*(hi-lo)/B;g+=`<rect x="${L+pw-w/mx*pw*.3}" y="${y(p)}" width="${w/mx*pw*.3}" height="${bh-1}" fill="var(--vp)"/>`})}
+ if(S.win){const a=x(S.win[0])-bw,b=x(S.win[1])+bw;g+=`<rect x="${a}" y="${T+2}" width="${b-a}" height="${ph-T-8}" fill="none" stroke="var(--blue)" stroke-dasharray="4 3"/><text x="${b-4}" y="${T+16}" text-anchor="end" fill="var(--blue)" style="fill:var(--blue)">${S.win[2]}</text>`}
+ for(const v of S.lv||[]){const yy=y(v.p);g+=`<line x1="${L}" x2="${L+pw}" y1="${yy}" y2="${yy}" stroke="${col[v.k||'ink']}" stroke-width="${v.w||1.2}" ${v.d?'stroke-dasharray="5 4"':''}/><text x="${v.left?L+6:L+pw-6}" y="${yy-5}" text-anchor="${v.left?'start':'end'}" class="${v.k=='muted'?'m':''}">${v.t}</text><text x="${L+pw+5}" y="${yy+4}" class="m">${f(v.p)}</text>`}
+ const P=S.pos;
+ if(P){const x0=x(P.i)-bw/2,x1=P.exit?x(P.exit.i)+bw/2:L+pw,sgn=P.side=='short'?-1:1;
+  const box=(a,b,fill)=>{const ya=cl(a),yb=cl(b);return `<rect x="${x0}" width="${x1-x0}" y="${Math.min(ya,yb)}" height="${Math.abs(ya-yb)}" fill="${fill}" opacity=".16"/>`};
+  g+=box(P.e,P.s,'var(--red)')+box(P.e,P.t2,'var(--up)');
+  const tl=(p,t,c,dash)=>{const off=y(p)<T||y(p)>ph-4;const yy=cl(p);return `<line x1="${x0}" x2="${x1}" y1="${yy}" y2="${yy}" stroke="${c}" stroke-width="1.6" ${dash?'stroke-dasharray="5 3"':''}/><text x="${x1-6}" y="${off?(sgn<0?yy-6:yy+16):(p>P.e?yy-5:yy+16)}" text-anchor="end">${t}${off?' (off chart)':''}</text>`+(off?'':`<text x="${L+pw+5}" y="${yy+4}" class="m">${f(p)}</text>`)};
+  const rk=Math.abs(P.e-P.s),rr=t=>(Math.abs(t-P.e)/rk).toFixed(1);
+  g+=tl(P.s,'Stop','var(--red)')+tl(P.e,P.side=='short'?'Short entry':'Long entry','var(--ink)');
+  g+=tl(P.t1,`TP1 ${f(P.t1)} · ${rr(P.t1)}R`,'var(--up)',1);
+  if(P.exit){const ex=P.exit;g+=`<circle cx="${x(ex.i)}" cy="${y(ex.p)}" r="5" fill="var(--red)"/><text x="${x(ex.i)-8}" y="${y(ex.p)+20}" text-anchor="end" style="fill:var(--red);font-weight:600">${ex.t}</text>`}}
+ C.forEach((c,i)=>{const u=c.c>=c.o,k=u?'var(--up)':'var(--red)',X=x(i);g+=`<line x1="${X}" x2="${X}" y1="${y(c.h)}" y2="${y(c.l)}" stroke="${k}"/><rect x="${X-bw/2}" width="${bw}" y="${y(Math.max(c.o,c.c))}" height="${Math.max(1,Math.abs(y(c.o)-y(c.c)))}" fill="${k}"/>`});
+ for(const s of S.hl||[]){const yy=y(s.p);g+=`<line x1="${x(s.a)}" x2="${x(s.b)+bw}" y1="${yy}" y2="${yy}" stroke="var(--blue)" stroke-width="1.6"/><text x="${x(s.a)}" y="${yy+(s.up?-6:16)}" style="fill:var(--blue)">${s.t}</text>`}
+ for(const m of S.mk||[]){const X=x(m.i),c=S.C[m.i],Y=m.p??(m.b?c.l:c.h),yy=y(Y)+(m.b?8:-8),ty=yy+(m.b?16:-6)+(m.dy||0);
+  g+=`<circle cx="${X}" cy="${yy}" r="3.5" fill="${col[m.k||'ink']}"/><text x="${X+(m.dx||0)}" y="${ty}" text-anchor="${m.a||'middle'}" style="${m.k?'fill:'+col[m.k]+';':''}font-weight:600">${m.t}</text>`}
+ let top=ph+gp;
+ const pane=(name,vals,mn,mx,guides,extra)=>{const yp=v=>top+(mx-v)/(mx-mn)*sh;let s=`<rect x="${L}" y="${top}" width="${pw}" height="${sh}" fill="none" stroke="var(--grid)"/>`;
+  for(const gv of guides)s+=`<line x1="${L}" x2="${L+pw}" y1="${yp(gv[0])}" y2="${yp(gv[0])}" stroke="var(--muted)" stroke-width=".8" stroke-dasharray="${gv[1]||'2 3'}" opacity=".7"/><text x="${L+pw+5}" y="${yp(gv[0])+4}" class="m">${gv[2]??gv[0]}</text>`;
+  s+=extra(yp);s+=`<text x="${L+6}" y="${top+15}" class="m">${name}</text>`;top+=sh+gp;return s};
+ if(S.rsi){const v=line(S.rsi,n),o=S.rsi;g+=pane('RSI',v,15,85,[[30],[50],[70]],yp=>{let s=`<polyline fill="none" stroke="var(--blue)" stroke-width="1.6" points="${v.map((a,i)=>x(i)+','+yp(a)).join(' ')}"/>`;
+  if(o.tr){const[[a,p],[b,q]]=o.tr,e=o.ext,qe=p+(q-p)*(e-a)/(b-a);s+=`<line x1="${x(a)}" y1="${yp(p)}" x2="${x(e)}" y2="${yp(qe)}" stroke="${o.trc=='up'?'var(--up)':'var(--red)'}" stroke-width="2"/>`}
+  if(o.div){const[[a,p],[b,q]]=o.div;s+=`<line x1="${x(a)}" y1="${yp(p)}" x2="${x(b)}" y2="${yp(q)}" stroke="var(--ink)" stroke-dasharray="4 3"/><text x="${(x(a)+x(b))/2}" y="${yp((p+q)/2)+(o.divlab||-6)}" text-anchor="middle" style="font-weight:600">${o.divt}</text>`}
+  if(o.brk!=null){const bv=v[o.brk];s+=`<circle cx="${x(o.brk)}" cy="${yp(bv)}" r="6" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="${x(o.brk)+(o.bdx??10)}" y="${yp(bv)+(o.bdy??4)}" text-anchor="${o.ba||'start'}" style="font-weight:600">${o.bt||'RSI break'}</text>`}return s})}
+ if(S.cb){const v=line(S.cb,n),o=S.cb;g+=pane('Cipher B',v,-100,100,[[60,'5 3','top'],[0,'2 3','0'],[-60,'5 3','bottom']],yp=>{let s=`<polygon fill="var(--vp)" points="${x(0)},${yp(0)} ${v.map((a,i)=>x(i)+','+yp(a)).join(' ')} ${x(n-1)},${yp(0)}"/><polyline fill="none" stroke="var(--blue)" stroke-width="1.4" points="${v.map((a,i)=>x(i)+','+yp(a)).join(' ')}"/>`;
+  if(o.dot){const d=o.dot;s+=`<circle cx="${x(d.i)}" cy="${yp(v[d.i])}" r="6" fill="${col[d.k]}"/><text x="${x(d.i)-10}" y="${yp(v[d.i])+(d.dy??4)}" text-anchor="end" style="font-weight:600">${d.t}</text>`}return s})}
+ svg.innerHTML=g}
+
+const SC=[
+{id:'s1',tag:'Setup A · short · 5m entry',side:'short',title:'Short a sweep of the range high',
+ lead:'Price ran the equal highs above 62,000 (buy-side liquidity) and got rejected straight back into the range. The 1h shows the reason. The 5m shows the moment sellers took control.',
+ h1:{h:210,C:{n:59,vol:200,seed:7,wp:[[0,58500],[9,61850],[19,59100],[29,62020],[39,60700],[49,62020],[55,61900],[58,61860]],over:{57:{h:62380,c:61960},58:{c:61860}},cap:[[0,56,62060,58050]]},
+  inc:[58000],zones:[[61950,62420,'Zone: range high + BSL + VRVP node']],vp:[[60400,1,450],[61750,.65,280],[58700,.5,330]],win:[54,58,'5m chart'],
+  lv:[{p:60400,t:'POC',k:'ink',w:2,left:1},{p:60000,t:'Midline',k:'muted',d:1},{p:58000,t:'Range low',k:'muted',d:1,left:1}],
+  mk:[{i:29,t:'equal highs'},{i:49,t:''},{i:57,t:''}],
+  rsi:{seed:5,noise:1.5,wp:[[0,42],[9,66],[19,36],[29,68],[39,41],[45,50],[49,58],[52,51],[55,58],[56,60],[57,52],[58,48]],tr:[[39,41],[52,51]],ext:58,trc:'up',brk:57,ba:'end',bdx:-10,bdy:22,div:[[29,68],[57,52]],divt:'lower high: bear div',divlab:-8},
+  cb:{seed:9,noise:3,wp:[[0,-35],[9,58],[19,-62],[29,66],[39,-28],[49,56],[55,66],[56,72],[57,64],[58,52]],dot:{i:57,k:'red',t:'top band, turns down'}}},
+ lt:{label:'5m: the entry',h:320,C:{n:72,vol:40,seed:11,wp:[[0,61640],[14,61900],[24,62020],[32,62160],[36,62200],[40,62020],[46,61960],[50,62090],[53,61980],[56,61840],[63,61700],[71,61520]],over:{36:{h:62380,c:62120},46:{l:61920},47:{c:61950},55:{c:61880}},cap:[[0,35,62230,61560],[37,54,62140,61925]]},
+  lv:[{p:62000,t:'Range high',k:'muted',d:1,left:1}],
+  hl:[{a:46,b:55,p:61920,t:'CHoCH'}],
+  mk:[{i:30,t:'takes BSL',a:'end',dx:-6},{i:36,t:'sweep high 62,380',a:'end',dx:-6},{i:47,b:1,t:'1h closes back inside',a:'end',dx:-8,dy:24}],
+  pos:{i:55,side:'short',e:61880,s:62420,t1:60400,t2:58300},
+  rsi:{seed:4,noise:1.5,wp:[[0,48],[10,44],[18,60],[28,51],[36,71],[40,57],[42,49],[46,44],[50,52],[55,38],[60,42],[71,36]],tr:[[10,44],[28,51]],ext:46,trc:'up',brk:42}},
+ checks:[['ok','In the zone','Swept 62,380 into range high + BSL + VRVP node'],['ok','Cipher B at the top band','Turns down on the sweep candle'],['ok','1h RSI trendline break','Rising line broken on the 1h close, with a bearish divergence'],['ok','5m trigger','5m RSI line breaks first, then the 5m CHoCH close, so the entry comes on the CHoCH close']],
+ why:'Why the 5m: the sweep, the reclaim and the CHoCH each take several 5m candles, so the structure is easy to read. On the 1m it would be noise, and on the 15m the CHoCH comes too late and the stop gets wider.'},
+
+{id:'s2',tag:'Setup A · long · 1m entry',side:'long',title:'Long a sweep of exact equal lows',
+ lead:'Two 1h lows sat on the same price (58,050), which is a precise sell-side liquidity line. When a level is that exact, the 1m gives the tightest stop without guessing.',
+ h1:{h:210,C:{n:58,vol:200,seed:21,wp:[[0,61500],[10,59200],[20,60600],[30,58080],[38,59600],[45,58080],[50,59000],[55,58300],[57,58180]],over:{56:{l:57880,c:58120},57:{c:58180}},cap:[[0,55,61900,58050]]},
+  inc:[62000],zones:[[57850,58220,'Zone: range low + SSL + VRVP node']],vp:[[60400,1,450],[58450,.7,280],[61400,.5,300]],win:[55,57,'1m chart'],
+  lv:[{p:60400,t:'POC',k:'ink',w:2,left:1},{p:60000,t:'Midline',k:'muted',d:1},{p:62000,t:'Range high',k:'muted',d:1,left:1}],
+  mk:[{i:30,b:1,t:'equal lows'},{i:45,b:1,t:''},{i:56,b:1,t:''}],
+  rsi:{seed:6,noise:1.5,wp:[[0,62],[10,30],[20,55],[30,28],[38,50],[45,33],[50,44],[54,37],[55,35],[56,45],[57,47]],tr:[[38,50],[50,44]],ext:57,trc:'red',brk:56,ba:'end',bdx:-10,bdy:-10,div:[[30,28],[56,45]],divt:'higher low: bull div',divlab:22},
+  cb:{seed:8,noise:3,wp:[[0,50],[10,-58],[20,40],[30,-66],[38,30],[45,-60],[50,-20],[54,-60],[55,-72],[56,-66],[57,-52]],dot:{i:56,k:'up',t:'bottom band, turns up',dy:18}}},
+ lt:{label:'1m: the entry',h:320,C:{n:80,vol:18,seed:31,wp:[[0,58260],[6,58300],[12,58200],[18,58160],[22,58090],[28,58130],[34,58080],[38,57960],[41,58000],[44,58080],[48,58110],[52,58040],[56,58100],[60,58160],[66,58220],[72,58300],[79,58380]],over:{22:{l:58060},28:{h:58145},38:{l:57880,c:57990},44:{c:58070},52:{l:58020},57:{c:58110},60:{c:58155}},cap:[[0,21,58340,58065],[23,27,58200,58065],[29,37,58140,58065],[39,59,58140,57990],[61,79,58420,58060]]},
+  inc:[58900],lv:[{p:58050,t:'SSL: equal lows',k:'blue',d:1,left:1}],
+  hl:[{a:28,b:60,p:58145,t:'CHoCH',up:1}],
+  mk:[{i:38,b:1,t:'sweep low 57,880',a:'start',dx:8},{i:57,b:1,t:'1h closes back above',a:'start',dx:6}],
+  pos:{i:60,side:'long',e:58155,s:57840,t1:58900,t2:60400},
+  rsi:{seed:12,noise:1.2,wp:[[0,55],[5,58],[12,45],[16,50],[22,28],[28,50],[34,38],[38,32],[41,40],[44,52],[48,55],[52,46],[57,54],[60,62],[66,60],[72,64],[79,62]],tr:[[5,58],[28,50]],ext:47,trc:'red',brk:44,div:[[22,28],[38,32]],divt:'bull div',divlab:20}},
+ checks:[['ok','In the zone','Swept the equal lows at 58,050 down to 57,880, inside the range-low zone'],['ok','Cipher B at the bottom band','Turns up on the reclaim candle'],['ok','1h RSI trendline break','Falling line broken on the 1h close, with a bullish divergence'],['ok','1m trigger','1m RSI line breaks first, then the CHoCH close above 58,145, so the entry is at 58,155']],
+ why:'Why the 1m: the level is one exact line, and the whole sweep and reclaim took about 20 minutes. On the 5m the stop would have to go under the 5m swing, roughly twice as far away, so the same $ risk would buy half the position. Use the 1m only for exact levels like this.'},
+
+{id:'s3',tag:'Setup A · long · 5m entry · loses',side:'long',title:'A long that fails, cut on the 1h close',
+ lead:'Every box was ticked, and it still failed. The point of this one is the exit: a 1h candle closed back below 58,000, the level the long depended on, so the trade is closed before the stop is hit.',
+ h1:{h:210,C:{n:58,vol:200,seed:41,wp:[[0,60800],[10,59000],[20,60300],[30,58100],[40,59400],[50,58300],[55,58150],[57,58160]],over:{56:{l:57920,c:58110},57:{c:58160}},cap:[[0,55,61200,58060]]},
+  inc:[57800],zones:[[57850,58200,'Zone: range low + SSL']],vp:[[60300,1,450],[58600,.65,300],[59500,.4,250]],win:[55,57,'5m chart'],
+  lv:[{p:60300,t:'POC',k:'ink',w:2,left:1}],
+  mk:[{i:56,b:1,t:''}],
+  rsi:{seed:14,noise:1.5,wp:[[0,58],[10,34],[20,58],[30,32],[40,52],[45,40],[50,45],[54,36],[55,34],[56,42],[57,44]],tr:[[40,52],[50,45]],ext:57,trc:'red',brk:56,ba:'end',bdx:-10,bdy:-10},
+  cb:{seed:15,noise:3,wp:[[0,40],[10,-55],[20,35],[30,-62],[40,25],[50,-30],[54,-58],[55,-70],[56,-64],[57,-50]],dot:{i:56,k:'up',t:'bottom band, turns up',dy:18}}},
+ lt:{label:'5m: entry, then the exit',h:320,C:{n:72,vol:40,seed:43,wp:[[0,58250],[12,58080],[18,58020],[22,58060],[26,58080],[33,58180],[38,58110],[42,58220],[45,58250],[48,58160],[54,58020],[59,57960],[63,57820],[66,57760],[71,57700]],over:{20:{l:57920},23:{c:58070},42:{c:58200},59:{c:57950}},cap:[[0,19,58320,57990],[21,41,58195,57990],[43,58,58290,57900]]},
+  lv:[{p:58000,t:'Range low: the level the long needs',k:'muted',d:1}],
+  hl:[{a:33,b:42,p:58190,t:'CHoCH',up:1}],
+  mk:[{i:20,b:1,t:'sweep 57,920',a:'end',dx:-8},{i:23,b:1,t:'1h closes back above',a:'start',dx:8}],
+  pos:{i:42,side:'long',e:58200,s:57880,t1:60300,t2:62000,exit:{i:59,p:57950,t:'1h closes below 58,000: exit −0.78R'}},
+  rsi:{seed:16,noise:1.5,wp:[[0,52],[4,56],[10,40],[16,49],[20,30],[24,44],[30,52],[36,47],[42,62],[46,58],[52,44],[59,36],[65,32],[71,30]],tr:[[4,56],[16,49]],ext:30,trc:'red',brk:28}},
+ checks:[['ok','In the zone','Swept 57,920 inside the range-low zone'],['ok','Cipher B at the bottom band','Turns up'],['ok','1h RSI trendline break','Falling line broken'],['x','Held after entry','No push higher; a 1h candle closed back below 58,000, so exit at 57,950 before the 57,880 stop']],
+ why:'Lesson: absorption is not demand (his V7 point). Buyers defended the low once, but never broke a higher level. A failed long like this is often the start of scenario 4.'},
+
+{id:'s4',tag:'Setup B · short · 5m entry',side:'short',title:'Short the retest of a broken range low',
+ lead:'A 1h candle closed below 58,000, where the volume profile falls off a cliff. Price then came back up to retest the old support from below, failed, and the 5m gave the entry.',
+ h1:{h:210,C:{n:60,vol:200,seed:51,wp:[[0,60600],[10,58700],[20,59900],[30,58150],[40,59300],[48,58100],[52,58080],[53,57650]],over:{53:{c:57650},54:{l:57000,c:57560},55:{c:57720},56:{h:58090,c:57880},57:{c:57820},58:{c:57700},59:{c:57560}},cap:[[0,52,60900,58060]]},
+  zones:[[57950,58150,'Retest zone: old support + VRVP cliff edge']],vp:[[60300,1,450],[58700,.7,330],[59500,.45,250]],win:[54,59,'5m chart'],
+  lv:[{p:60300,t:'POC',k:'ink',w:2,left:1},{p:57000,t:'Breakdown low',k:'muted',d:1,left:1}],
+  mk:[{i:53,b:1,t:'1h close below',a:'end',dx:-8},{i:56,t:'retest',a:'start',dx:6}],
+  rsi:{seed:17,noise:1.5,wp:[[0,55],[10,36],[20,58],[30,38],[40,52],[48,42],[52,40],[53,26],[54,24],[55,38],[56,45],[57,40],[58,36],[59,32]],tr:[[20,58],[40,52]],ext:59,trc:'red',brk:56,bt:'rejected at its downtrend',ba:'end',bdx:-10,bdy:-10},
+  cb:{seed:18,noise:3,wp:[[0,40],[10,-50],[20,45],[30,-50],[40,30],[48,-20],[53,-70],[54,-62],[55,-34],[56,-26],[57,-36],[58,-44],[59,-50]],dot:{i:56,k:'red',t:'turns down mid-range',dy:-10}}},
+ lt:{label:'5m: the entry',h:320,C:{n:72,vol:40,seed:53,wp:[[0,57650],[8,57520],[14,57620],[20,57700],[26,57840],[32,58000],[35,57900],[38,57860],[41,57880],[44,57780],[50,57650],[58,57500],[64,57420],[71,57300]],over:{28:{l:57810},32:{h:58090,c:57990},35:{c:57880},44:{c:57790}},cap:[[0,31,58020,57480],[33,43,58020,57815],[45,71,57900,57200]]},
+  inc:[57000],lv:[{p:58000,t:'Old range low',k:'muted',d:1,left:1}],
+  hl:[{a:28,b:44,p:57810,t:'CHoCH'}],
+  mk:[{i:32,t:'retest high 58,090',a:'end',dx:-6},{i:35,t:'1h closes back below',a:'start',dx:8,dy:-14}],
+  pos:{i:44,side:'short',e:57790,s:58140,t1:57000,t2:54500},
+  rsi:{seed:19,noise:1.5,wp:[[0,38],[8,32],[16,50],[22,44],[26,45],[32,63],[35,55],[38,50],[42,53],[44,42],[50,38],[60,34],[71,30]],tr:[[8,32],[26,45]],ext:42,trc:'up',brk:38}},
+ checks:[['ok','In the zone','Retest of the broken range low / VRVP cliff edge'],['a','Cipher B (adjusted rule)','Not at the top band: it turns down from mid-range. Under draft 1 this box would fail.'],['ok','1h RSI','Rejected at its falling trendline (trend continuation, not a break)'],['ok','5m trigger','5m RSI rising line breaks, then the CHoCH close below 57,810']],
+ why:'Why the targets are far: below a cliff edge the profile is thin, so price travels fast (his "gap" rule). TP1 is the breakdown low at 57,000. TP2 is the top of the next volume node, about 54,500.'}
+];
+
+const acct=5000,risk=50;
+document.getElementById('main').innerHTML=SC.map(s=>{const P=s.lt.pos,rk=Math.abs(P.e-P.s),rr=t=>(Math.abs(t-P.e)/rk).toFixed(1);
+ return `<section class="band sc" id="${s.id}"><div class="wrap">
+ <span class="tag ${s.side}">${s.tag}</span><h2>${s.title}</h2><p class="lead">${s.lead}</p>
+ <div class="charts"><figure><figcaption>1h: the reason</figcaption><svg id="${s.id}a" role="img" aria-label="1 hour chart for ${s.title}"></svg></figure>
+ <figure><figcaption>${s.lt.label}</figcaption><svg id="${s.id}b" role="img" aria-label="${s.lt.label} for ${s.title}"></svg></figure></div>
+ <div class="under"><ul class="check">${s.checks.map(c=>`<li class="${c[0]=='x'?'x':c[0]=='a'?'a':''}">${c[1]}<small>${c[2]}</small></li>`).join('')}</ul>
+ <div><div class="trade"><div><span>Entry</span><b>${f(P.e)}</b></div><div class="hl"><span>Stop</span><b>${f(P.s)}</b></div><div><span>Risk</span><b>${f(rk)}</b></div>
+ <div><span>TP1 (half)</span><b>${f(P.t1)}</b><i>${rr(P.t1)}R</i></div><div><span>TP2</span><b>${f(P.t2)}</b><i>${rr(P.t2)}R</i></div>${P.exit?`<div class="hl"><span>Result</span><b>−${(Math.abs(P.exit.p-P.e)/rk).toFixed(2)}R</b><i>exit at ${f(P.exit.p)}</i></div>`:`<div><span>Size, $50 risk</span><b>${(50/rk).toFixed(3)}</b><i>BTC</i></div>`}</div>
+ <p class="why">${s.why}</p></div></div></div></section>`}).join('');
+
+document.getElementById('size').innerHTML=SC.map(s=>{const P=s.lt.pos,rk=Math.abs(P.e-P.s),q=risk/rk,no=q*P.e;
+ return `<tr><td>${s.title}</td><td>${f(rk)} (${(rk/P.e*100).toFixed(2)}%)</td><td>${q.toFixed(3)} BTC</td><td>$${f(no)}</td><td>${(no/acct).toFixed(2)}×</td></tr>`}).join('');
+
+const jobs=[];
+SC.forEach(s=>{const A={...s.h1,C:candles(s.h1.C)},B={...s.lt,C:candles(s.lt.C)};jobs.push([document.getElementById(s.id+'a'),A],[document.getElementById(s.id+'b'),B])});
+const redraw=()=>jobs.forEach(([el,S])=>draw(el,S));
+const ro=new ResizeObserver(redraw);jobs.forEach(([el])=>ro.observe(el));redraw();
+}
+</script>
+</body>
+</html>

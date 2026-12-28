@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blind replay test</title>
+<meta name="claude:search" content="A blind replay test for a BTC short-term trading strategy. The page lists 40 past trade setups found by a backtest, each with a jump-to time in the chart's timezone, side, entry, stop, target and zone, plus a TradingView Pine marker script that labels every setup on its candle; the trader marks each one take, skip or unsure with reasons after checking it in chart replay. Black and white with a mint accent, a setup list beside a detail panel, and a progress bar.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#0b0b0b,#f2f2f2);--mute:light-dark(#5d5d5d,#a3a3a3);--line:light-dark(#e2e2e2,#2a2a2a);--card:light-dark(#f6f6f6,#161616);--mint:#b8f5d0;--mint-ink:#0b3b22;--sel:light-dark(#0b0b0b,#b8f5d0);--sel-ink:light-dark(#ffffff,#0b0b0b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Space Grotesk",Inter,sans-serif}
+header{background:var(--mint);color:var(--mint-ink);padding:28px 16px 22px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header .wrap{padding:0}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 8px;font-weight:700}
+header p{margin:0 0 16px;max-width:68ch}
+.prog{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.bar{flex:1 1 240px;height:12px;background:rgba(11,59,34,.18);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--mint-ink);width:0}
+#count{font-weight:600}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);min-height:44px;padding:8px 16px}
+button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #2f7d55;outline-offset:2px}
+header button{border-color:var(--mint-ink);color:var(--mint-ink)}
+details.how{border-bottom:1px solid var(--line)}
+details.how summary{cursor:pointer;padding:14px 0;font-weight:600}
+details.how ol{margin:0 0 16px;padding-left:22px;max-width:75ch}
+details.how li{margin-bottom:6px}
+main{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;padding:20px 0 48px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}#list{max-height:260px}}
+#list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;max-height:72vh;overflow:auto}
+#list li button{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;display:grid;grid-template-columns:3.2em 3.6em minmax(0,1fr) 4.6em;gap:6px;text-align:left;align-items:center;font-size:14px;padding:8px 12px}
+#list li button[aria-current=true]{background:var(--sel);color:var(--sel-ink)}
+.tag{font-size:13px;font-weight:600;text-align:center;border-radius:6px;padding:1px 4px}
+.t-take{background:var(--mint);color:var(--mint-ink)}.t-skip{background:var(--ink);color:var(--bg)}.t-unsure{border:1px solid currentColor}
+.side{font-weight:600}
+#detail{border:1px solid var(--line);border-radius:12px;padding:20px}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.big{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-weight:700}
+.when{color:var(--mute)}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:18px 0}
+.lv{background:var(--card);border-radius:10px;padding:10px 12px}
+.lv b{display:block;font-family:"Space Grotesk",Inter,sans-serif;font-size:22px}
+.lv span{font-size:13px;color:var(--mute)}
+.zone{margin:0 0 18px;color:var(--mute)}
+.dec{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.dec button{flex:1 1 120px;font-weight:600}
+.dec button[aria-pressed=true][data-d=take]{background:var(--mint);color:var(--mint-ink);border-color:var(--mint)}
+.dec button[aria-pressed=true][data-d=skip]{background:var(--ink);color:var(--bg)}
+.dec button[aria-pressed=true][data-d=unsure]{background:var(--card);border-style:dashed}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.chips button{min-height:38px;padding:4px 12px;font-size:14px;border-width:1px;border-radius:20px}
+.chips button[aria-pressed=true]{background:var(--sel);color:var(--sel-ink);border-color:var(--sel)}
+label{font-weight:600;font-size:14px}
+textarea{width:100%;font:16px/1.5 Inter,system-ui,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:84px}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:16px;flex-wrap:wrap}
+#status{font-size:13px;color:var(--mute);margin-top:10px;min-height:1.4em}
+.h2{font-size:18px;margin:6px 0 4px}
+.tzrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.tzrow button[aria-pressed=true]{background:var(--sel);color:var(--sel-ink);border-color:var(--sel)}
+.tzrow input{width:6em;font:16px Inter,sans-serif;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.tzrow label{font-weight:500}
+.pinebox{margin:0 0 14px}
+.pinebox pre{max-height:180px;overflow:auto;background:var(--card);border-radius:10px;padding:12px;font-size:13px;margin:8px 0 0}
+.jump{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:var(--mint);color:var(--mint-ink);border-radius:12px;padding:12px 16px;margin:14px 0 8px}
+.jump span{font-size:14px;font-weight:600}
+.jump b{font-family:"Space Grotesk",Inter,sans-serif;font-size:clamp(22px,3.4vw,30px);flex:1 1 auto}
+.jump button{border-color:var(--mint-ink);color:var(--mint-ink)}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .3s}}
+</style></head><body>
+<header><div class="wrap">
+<h1>Blind replay test</h1>
+<p>40 past setups the code found. Replay each one to its signal candle, decide as if it were live, and mark it. Results are hidden until you finish.</p>
+<div class="prog"><div class="bar" aria-hidden="true"><i id="fill"></i></div><span id="count">0 of 40 decided</span><button id="copy" type="button">Copy answers</button></div>
+</div></header>
+<div class="wrap">
+<details class="how" open><summary>Setup once, then each setup takes a few seconds</summary>
+<h2 class="h2">Once</h2><ol>
+<li>In TradingView open <b>Pine Editor</b> (bottom of the chart), delete what is there, paste the whole marker script (Copy button below; it starts with <code>//@version=6</code> and has 105 lines), press <b>Save</b>, then <b>Add to chart</b>. It puts a label like <b>S07 SHORT</b> on each setup's exact signal candle, with blue entry, red stop and green target lines, and an orange box for the code's zone.</li>
+<li>Pick your chart's timezone here. It is shown at the bottom right of the TradingView chart.
+<div class="tzrow" role="group" aria-label="Chart timezone"><button type="button" data-tz="0">UTC</button><button type="button" data-tz="7">UTC+7 (Bangkok)</button><label for="tzc">Other, hours from UTC</label><input id="tzc" type="number" step="0.5" min="-12" max="14" inputmode="decimal"></div></li>
+</ol>
+<div class="pinebox"><button type="button" id="copypine">Copy marker script</button><pre id="pine">//@version=6
+indicator(&quot;Replay test markers&quot;, overlay = true, max_labels_count = 500, max_lines_count = 500, max_boxes_count = 500)
+
+// Labels the 40 blind-replay-test setups (S01-S40) on their exact 1m signal candles.
+// Each row: id, signal candle time (ms UTC), zone touch time (ms UTC), side (1 long, -1 short),
+// entry, stop, target, zone top, zone bottom. Nothing about what happened after the signal.
+
+only = input.int(0, &quot;Show only setup number (0 = all)&quot;, minval = 0, maxval = 40)
+
+var rows  = array.new_string()
+var ids   = array.new_string()
+var sigT  = array.new_float()
+var tchT  = array.new_float()
+var side  = array.new_float()
+var ent   = array.new_float()
+var stp   = array.new_float()
+var tgt   = array.new_float()
+var ztop  = array.new_float()
+var zbot  = array.new_float()
+var doneZ = array.new_bool()
+var doneS = array.new_bool()
+
+if barstate.isfirst
+    array.push(rows, &quot;S01,1738879440000,1738871640000,-1,96514.9,96827.7,95613.5,97009.3,96131.1&quot;)
+    array.push(rows, &quot;S02,1739208540000,1739207460000,1,97259.8,96941.1,98328.0,97030.8,96806.6&quot;)
+    array.push(rows, &quot;S03,1741847640000,1741840740000,1,83064.2,82813.2,84307.1,83049.1,82813.9&quot;)
+    array.push(rows, &quot;S04,1743678840000,1743678000000,1,83306.8,83016.4,83774.1,83086.5,82962.1&quot;)
+    array.push(rows, &quot;S05,1744067640000,1744062960000,-1,79727.7,80055.4,77968.1,81200.0,79529.4&quot;)
+    array.push(rows, &quot;S06,1748835540000,1748828160000,1,104860.0,104520.0,105823.6,105318.4,104336.3&quot;)
+    array.push(rows, &quot;S07,1752609540000,1752601680000,-1,116428.9,116754.8,115678.1,117727.4,117550.8&quot;)
+    array.push(rows, &quot;S08,1761793440000,1761786600000,-1,110654.7,110957.9,109670.6,111558.3,110533.6&quot;)
+    array.push(rows, &quot;S09,1762223640000,1762220280000,-1,106891.9,107192.2,105750.1,107350.0,107189.0&quot;)
+    array.push(rows, &quot;S10,1762562940000,1762562280000,1,103113.7,102807.6,104070.7,102551.3,102235.9&quot;)
+    array.push(rows, &quot;S11,1765331040000,1765327740000,1,92203.1,91900.0,93200.0,92106.4,91765.5&quot;)
+    array.push(rows, &quot;S12,1766079540000,1766078640000,1,86097.6,85555.2,89447.9,85485.2,85261.3&quot;)
+    array.push(rows, &quot;S13,1767733440000,1767729900000,-1,92379.4,92668.7,91209.0,92735.3,92370.9&quot;)
+    array.push(rows, &quot;S14,1768499340000,1768492680000,-1,96786.2,97047.6,95403.7,97100.0,96954.4&quot;)
+    array.push(rows, &quot;S15,1769030820000,1769030280000,-1,90024.1,90312.4,87406.5,90427.6,90292.0&quot;)
+    array.push(rows, &quot;S16,1769092140000,1769089980000,1,89532.0,89298.6,90309.5,89451.9,89317.9&quot;)
+    array.push(rows, &quot;S17,1770193140000,1770192240000,1,76423.5,76218.3,76809.4,76212.7,76072.0&quot;)
+    array.push(rows, &quot;S18,1770517740000,1770517200000,-1,69393.9,69666.0,68734.6,69673.6,69519.7&quot;)
+    array.push(rows, &quot;S19,1770653340000,1770648000000,-1,69178.0,69687.5,68271.7,69768.0,69358.6&quot;)
+    array.push(rows, &quot;S20,1772329140000,1772327460000,1,66623.5,66250.1,67735.0,65990.0,65891.0&quot;)
+    array.push(rows, &quot;S21,1772497980000,1772497140000,1,68934.1,68600.0,69500.0,68694.5,68529.5&quot;)
+    array.push(rows, &quot;S22,1773021240000,1773016560000,-1,66370.4,66604.9,65569.2,66730.0,66413.7&quot;)
+    array.push(rows, &quot;S23,1773418260000,1773416520000,1,71804.8,71535.2,73870.0,71979.2,71476.4&quot;)
+    array.push(rows, &quot;S24,1773771840000,1773768120000,-1,74417.0,74614.3,73330.3,74856.2,74340.2&quot;)
+    array.push(rows, &quot;S25,1775075940000,1775070840000,1,68113.2,67927.0,69142.6,68055.0,67900.4&quot;)
+    array.push(rows, &quot;S26,1775621340000,1775620020000,1,71471.5,71290.1,72200.0,71292.8,71186.0&quot;)
+    array.push(rows, &quot;S27,1776188640000,1776179280000,1,74499.6,74200.2,76009.0,74764.5,74103.1&quot;)
+    array.push(rows, &quot;S28,1777542240000,1777541460000,-1,76042.0,76245.0,75467.8,76445.0,76301.8&quot;)
+    array.push(rows, &quot;S29,1780074240000,1780068900000,-1,73920.1,74119.3,72436.0,74177.0,73793.2&quot;)
+    array.push(rows, &quot;S30,1780999500000,1780997580000,1,62768.6,62555.5,63499.9,62629.3,62506.8&quot;)
+    array.push(rows, &quot;S31,1781705940000,1781705700000,-1,65225.3,65434.1,64525.0,65481.7,65383.6&quot;)
+    array.push(rows, &quot;S32,1782692940000,1782688680000,-1,59181.0,59330.6,58888.0,59883.2,59606.7&quot;)
+    array.push(rows, &quot;S33,1790093640000,1790091840000,-1,86133.7,86398.7,85405.9,86666.0,86536.0&quot;)
+    array.push(rows, &quot;S34,1790892240000,1790890800000,1,84693.0,84475.0,85265.3,84462.6,84329.0&quot;)
+    array.push(rows, &quot;S35,1794773040000,1794769800000,-1,64795.1,64976.8,64240.0,65327.0,65120.9&quot;)
+    array.push(rows, &quot;S36,1794797400000,1794794520000,-1,65037.2,65333.8,64518.6,65365.8,65267.8&quot;)
+    array.push(rows, &quot;S37,1794957840000,1794957060000,-1,64936.4,65247.0,63637.0,65425.5,65112.0&quot;)
+    array.push(rows, &quot;S38,1795046400000,1795045620000,-1,62915.2,63266.0,62030.8,63264.2,63169.3&quot;)
+    array.push(rows, &quot;S39,1796849040000,1796844960000,1,49992.1,49559.3,51104.4,49217.0,48681.7&quot;)
+    array.push(rows, &quot;S40,1797014040000,1797013440000,-1,46788.8,46931.9,45620.9,47047.0,46821.0&quot;)
+    for r in rows
+        p = str.split(r, &quot;,&quot;)
+        array.push(ids, array.get(p, 0))
+        array.push(sigT, str.tonumber(array.get(p, 1)))
+        array.push(tchT, str.tonumber(array.get(p, 2)))
+        array.push(side, str.tonumber(array.get(p, 3)))
+        array.push(ent, str.tonumber(array.get(p, 4)))
+        array.push(stp, str.tonumber(array.get(p, 5)))
+        array.push(tgt, str.tonumber(array.get(p, 6)))
+        array.push(ztop, str.tonumber(array.get(p, 7)))
+        array.push(zbot, str.tonumber(array.get(p, 8)))
+        array.push(doneZ, false)
+        array.push(doneS, false)
+
+HOUR = 3600000
+n = array.size(ids)
+
+if n &gt; 0
+    for i = 0 to n - 1
+        if only == 0 or only == i + 1
+            zt = int(array.get(tchT, i))
+            if not array.get(doneZ, i) and zt &gt;= time and zt &lt; time_close
+                array.set(doneZ, i, true)
+                zid = array.get(ids, i)
+                box.new(zt, array.get(ztop, i), zt + 3 * HOUR, array.get(zbot, i), xloc = xloc.bar_time, border_color = color.orange, bgcolor = color.new(color.orange, 85), text = zid + &quot; zone&quot;, text_color = color.orange, text_size = size.small)
+            st = int(array.get(sigT, i))
+            if not array.get(doneS, i) and st &gt;= time and st &lt; time_close
+                array.set(doneS, i, true)
+                isLong = array.get(side, i) &gt; 0
+                e = array.get(ent, i)
+                s = array.get(stp, i)
+                t = array.get(tgt, i)
+                line.new(st, e, st + HOUR, e, xloc = xloc.bar_time, color = color.blue, width = 2)
+                line.new(st, s, st + HOUR, s, xloc = xloc.bar_time, color = color.red, width = 2)
+                line.new(st, t, st + HOUR, t, xloc = xloc.bar_time, color = color.green, width = 2)
+                head = array.get(ids, i) + (isLong ? &quot; LONG&quot; : &quot; SHORT&quot;)
+                body = &quot;entry &quot; + str.tostring(e, &quot;#,##0.0&quot;) + &quot;\nstop &quot; + str.tostring(s, &quot;#,##0.0&quot;) + &quot;\ntarget &quot; + str.tostring(t, &quot;#,##0.0&quot;)
+                lab_y = isLong ? low : high
+                lab_style = isLong ? label.style_label_up : label.style_label_down
+                lab_col = isLong ? color.teal : color.maroon
+                label.new(st, lab_y, head + &quot;\n&quot; + body, xloc = xloc.bar_time, style = lab_style, color = lab_col, textcolor = color.white, size = size.normal)
+</pre></div>
+<h2 class="h2">Each setup</h2><ol>
+<li>Chart: BTCUSDT.P (Bitunix), <b>1m</b>. Click <b>Replay</b>, then the date selector, then <b>Select date…</b>, and paste the <b>Jump to</b> time shown below. Use the date box, not clicking on the chart, so you never see what came after.</li>
+<li>The <b>S## label</b> sits on the last candle. If it is not there yet, press Forward once. Do not play further until you have decided.</li>
+<li>Check it the way you trade: 4h momentum, 30m structure, your 15m zone and VRVP, the 5m RSI line, 1m confirmation, Cipher B. The zone box shown is the one the code reacted to; yours may differ.</li>
+<li>Mark <b>Take</b>, <b>Skip</b> or <b>Unsure</b>, tap any reasons that apply, and add a note if you would have used other levels.</li>
+</ol></details>
+<main>
+<ul id="list" aria-label="Setups"></ul>
+<section id="detail" aria-live="polite">
+<div class="top"><p class="big" id="d-title"></p><span class="when" id="d-id"></span></div>
+<div class="jump"><span>Jump to (your chart time)</span><b id="d-jump"></b><button type="button" id="copyjump">Copy time</button></div>
+<p class="when" id="d-when"></p>
+<div class="levels" id="d-levels"></div>
+<p class="zone" id="d-zone"></p>
+<div class="dec" role="group" aria-label="Decision">
+<button type="button" data-d="take" aria-pressed="false">Take</button>
+<button type="button" data-d="skip" aria-pressed="false">Skip</button>
+<button type="button" data-d="unsure" aria-pressed="false">Unsure</button>
+</div>
+<label>Why (optional, pick any)</label>
+<div class="chips" id="chips"></div>
+<label for="note">Note: other levels, what you saw</label>
+<textarea id="note" placeholder="e.g. would wait for the second push; my stop 96,900"></textarea>
+<div class="nav"><button type="button" id="prev">Previous</button><button type="button" id="next">Next undecided</button></div>
+<p id="status"></p>
+</section>
+</main></div>
+<script id="setups" type="application/json">[{"id":"S01","side":"short","signal_utc":"2025-02-06 22:04","signal_bkk":"2025-02-07 05:04","touch_utc":"2025-02-06 19:54","entry":96514.9,"stop":96827.7,"target":95613.5,"rr":2.88,"stop_pct":0.32,"zone_top":97009.3,"zone_bot":96131.1,"zone_kind":"range"},{"id":"S02","side":"long","signal_utc":"2025-02-10 17:29","signal_bkk":"2025-02-11 00:29","touch_utc":"2025-02-10 17:11","entry":97259.8,"stop":96941.1,"target":98328.0,"rr":3.35,"stop_pct":0.33,"zone_top":97030.8,"zone_bot":96806.6,"zone_kind":"rej"},{"id":"S03","side":"long","signal_utc":"2025-03-13 06:34","signal_bkk":"2025-03-13 13:34","touch_utc":"2025-03-13 04:39","entry":83064.2,"stop":82813.2,"target":84307.1,"rr":4.95,"stop_pct":0.3,"zone_top":83049.1,"zone_bot":82813.9,"zone_kind":"range"},{"id":"S04","side":"long","signal_utc":"2025-04-03 11:14","signal_bkk":"2025-04-03 18:14","touch_utc":"2025-04-03 11:00","entry":83306.8,"stop":83016.4,"target":83774.1,"rr":1.61,"stop_pct":0.35,"zone_top":83086.5,"zone_bot":82962.1,"zone_kind":"rej"},{"id":"S05","side":"short","signal_utc":"2025-04-07 23:14","signal_bkk":"2025-04-08 06:14","touch_utc":"2025-04-07 21:56","entry":79727.7,"stop":80055.4,"target":77968.1,"rr":5.37,"stop_pct":0.41,"zone_top":81200.0,"zone_bot":79529.4,"zone_kind":"rej"},{"id":"S06","side":"long","signal_utc":"2025-06-02 03:39","signal_bkk":"2025-06-02 10:39","touch_utc":"2025-06-02 01:36","entry":104860.0,"stop":104520.0,"target":105823.6,"rr":2.83,"stop_pct":0.32,"zone_top":105318.4,"zone_bot":104336.3,"zone_kind":"range"},{"id":"S07","side":"short","signal_utc":"2025-07-15 19:59","signal_bkk":"2025-07-16 02:59","touch_utc":"2025-07-15 17:48","entry":116428.9,"stop":116754.8,"target":115678.1,"rr":2.3,"stop_pct":0.28,"zone_top":117727.4,"zone_bot":117550.8,"zone_kind":"rej"},{"id":"S08","side":"short","signal_utc":"2025-10-30 03:04","signal_bkk":"2025-10-30 10:04","touch_utc":"2025-10-30 01:10","entry":110654.7,"stop":110957.9,"target":109670.6,"rr":3.25,"stop_pct":0.27,"zone_top":111558.3,"zone_bot":110533.6,"zone_kind":"range"},{"id":"S09","side":"short","signal_utc":"2025-11-04 02:34","signal_bkk":"2025-11-04 09:34","touch_utc":"2025-11-04 01:38","entry":106891.9,"stop":107192.2,"target":105750.1,"rr":3.8,"stop_pct":0.28,"zone_top":107350.0,"zone_bot":107189.0,"zone_kind":"rej"},{"id":"S10","side":"long","signal_utc":"2025-11-08 00:49","signal_bkk":"2025-11-08 07:49","touch_utc":"2025-11-08 00:38","entry":103113.7,"stop":102807.6,"target":104070.7,"rr":3.13,"stop_pct":0.3,"zone_top":102551.3,"zone_bot":102235.9,"zone_kind":"rej"},{"id":"S11","side":"long","signal_utc":"2025-12-10 01:44","signal_bkk":"2025-12-10 08:44","touch_utc":"2025-12-10 00:49","entry":92203.1,"stop":91900.0,"target":93200.0,"rr":3.29,"stop_pct":0.33,"zone_top":92106.4,"zone_bot":91765.5,"zone_kind":"flip"},{"id":"S12","side":"long","signal_utc":"2025-12-18 17:39","signal_bkk":"2025-12-19 00:39","touch_utc":"2025-12-18 17:24","entry":86097.6,"stop":85555.2,"target":89447.9,"rr":6.18,"stop_pct":0.63,"zone_top":85485.2,"zone_bot":85261.3,"zone_kind":"rej"},{"id":"S13","side":"short","signal_utc":"2026-01-06 21:04","signal_bkk":"2026-01-07 04:04","touch_utc":"2026-01-06 20:05","entry":92379.4,"stop":92668.7,"target":91209.0,"rr":4.05,"stop_pct":0.31,"zone_top":92735.3,"zone_bot":92370.9,"zone_kind":"flip"},{"id":"S14","side":"short","signal_utc":"2026-01-15 17:49","signal_bkk":"2026-01-16 00:49","touch_utc":"2026-01-15 15:58","entry":96786.2,"stop":97047.6,"target":95403.7,"rr":5.29,"stop_pct":0.27,"zone_top":97100.0,"zone_bot":96954.4,"zone_kind":"range"},{"id":"S15","side":"short","signal_utc":"2026-01-21 21:27","signal_bkk":"2026-01-22 04:27","touch_utc":"2026-01-21 21:18","entry":90024.1,"stop":90312.4,"target":87406.5,"rr":9.08,"stop_pct":0.32,"zone_top":90427.6,"zone_bot":90292.0,"zone_kind":"rej"},{"id":"S16","side":"long","signal_utc":"2026-01-22 14:29","signal_bkk":"2026-01-22 21:29","touch_utc":"2026-01-22 13:53","entry":89532.0,"stop":89298.6,"target":90309.5,"rr":3.33,"stop_pct":0.26,"zone_top":89451.9,"zone_bot":89317.9,"zone_kind":"rej"},{"id":"S17","side":"long","signal_utc":"2026-02-04 08:19","signal_bkk":"2026-02-04 15:19","touch_utc":"2026-02-04 08:04","entry":76423.5,"stop":76218.3,"target":76809.4,"rr":1.88,"stop_pct":0.27,"zone_top":76212.7,"zone_bot":76072.0,"zone_kind":"rej"},{"id":"S18","side":"short","signal_utc":"2026-02-08 02:29","signal_bkk":"2026-02-08 09:29","touch_utc":"2026-02-08 02:20","entry":69393.9,"stop":69666.0,"target":68734.6,"rr":2.42,"stop_pct":0.39,"zone_top":69673.6,"zone_bot":69519.7,"zone_kind":"rej"},{"id":"S19","side":"short","signal_utc":"2026-02-09 16:09","signal_bkk":"2026-02-09 23:09","touch_utc":"2026-02-09 14:40","entry":69178.0,"stop":69687.5,"target":68271.7,"rr":1.78,"stop_pct":0.74,"zone_top":69768.0,"zone_bot":69358.6,"zone_kind":"flip"},{"id":"S20","side":"long","signal_utc":"2026-03-01 01:39","signal_bkk":"2026-03-01 08:39","touch_utc":"2026-03-01 01:11","entry":66623.5,"stop":66250.1,"target":67735.0,"rr":2.98,"stop_pct":0.56,"zone_top":65990.0,"zone_bot":65891.0,"zone_kind":"flip"},{"id":"S21","side":"long","signal_utc":"2026-03-03 00:33","signal_bkk":"2026-03-03 07:33","touch_utc":"2026-03-03 00:19","entry":68934.1,"stop":68600.0,"target":69500.0,"rr":1.69,"stop_pct":0.48,"zone_top":68694.5,"zone_bot":68529.5,"zone_kind":"rej"},{"id":"S22","side":"short","signal_utc":"2026-03-09 01:54","signal_bkk":"2026-03-09 08:54","touch_utc":"2026-03-09 00:36","entry":66370.4,"stop":66604.9,"target":65569.2,"rr":3.42,"stop_pct":0.35,"zone_top":66730.0,"zone_bot":66413.7,"zone_kind":"flip"},{"id":"S23","side":"long","signal_utc":"2026-03-13 16:11","signal_bkk":"2026-03-13 23:11","touch_utc":"2026-03-13 15:42","entry":71804.8,"stop":71535.2,"target":73870.0,"rr":7.66,"stop_pct":0.38,"zone_top":71979.2,"zone_bot":71476.4,"zone_kind":"flip"},{"id":"S24","side":"short","signal_utc":"2026-03-17 18:24","signal_bkk":"2026-03-18 01:24","touch_utc":"2026-03-17 17:22","entry":74417.0,"stop":74614.3,"target":73330.3,"rr":5.51,"stop_pct":0.27,"zone_top":74856.2,"zone_bot":74340.2,"zone_kind":"rej"},{"id":"S25","side":"long","signal_utc":"2026-04-01 20:39","signal_bkk":"2026-04-02 03:39","touch_utc":"2026-04-01 19:14","entry":68113.2,"stop":67927.0,"target":69142.6,"rr":5.53,"stop_pct":0.27,"zone_top":68055.0,"zone_bot":67900.4,"zone_kind":"rej"},{"id":"S26","side":"long","signal_utc":"2026-04-08 04:09","signal_bkk":"2026-04-08 11:09","touch_utc":"2026-04-08 03:47","entry":71471.5,"stop":71290.1,"target":72200.0,"rr":4.02,"stop_pct":0.25,"zone_top":71292.8,"zone_bot":71186.0,"zone_kind":"rej"},{"id":"S27","side":"long","signal_utc":"2026-04-14 17:44","signal_bkk":"2026-04-15 00:44","touch_utc":"2026-04-14 15:08","entry":74499.6,"stop":74200.2,"target":76009.0,"rr":5.04,"stop_pct":0.4,"zone_top":74764.5,"zone_bot":74103.1,"zone_kind":"range"},{"id":"S28","side":"short","signal_utc":"2026-04-30 09:44","signal_bkk":"2026-04-30 16:44","touch_utc":"2026-04-30 09:31","entry":76042.0,"stop":76245.0,"target":75467.8,"rr":2.83,"stop_pct":0.27,"zone_top":76445.0,"zone_bot":76301.8,"zone_kind":"rej"},{"id":"S29","side":"short","signal_utc":"2026-05-29 17:04","signal_bkk":"2026-05-30 00:04","touch_utc":"2026-05-29 15:35","entry":73920.1,"stop":74119.3,"target":72436.0,"rr":7.45,"stop_pct":0.27,"zone_top":74177.0,"zone_bot":73793.2,"zone_kind":"flip"},{"id":"S30","side":"long","signal_utc":"2026-06-09 10:05","signal_bkk":"2026-06-09 17:05","touch_utc":"2026-06-09 09:33","entry":62768.6,"stop":62555.5,"target":63499.9,"rr":3.43,"stop_pct":0.34,"zone_top":62629.3,"zone_bot":62506.8,"zone_kind":"rej"},{"id":"S31","side":"short","signal_utc":"2026-06-17 14:19","signal_bkk":"2026-06-17 21:19","touch_utc":"2026-06-17 14:15","entry":65225.3,"stop":65434.1,"target":64525.0,"rr":3.35,"stop_pct":0.32,"zone_top":65481.7,"zone_bot":65383.6,"zone_kind":"flip"},{"id":"S32","side":"short","signal_utc":"2026-06-29 00:29","signal_bkk":"2026-06-29 07:29","touch_utc":"2026-06-28 23:18","entry":59181.0,"stop":59330.6,"target":58888.0,"rr":1.96,"stop_pct":0.25,"zone_top":59883.2,"zone_bot":59606.7,"zone_kind":"range"},{"id":"S33","side":"short","signal_utc":"2026-09-22 16:14","signal_bkk":"2026-09-22 23:14","touch_utc":"2026-09-22 15:44","entry":86133.7,"stop":86398.7,"target":85405.9,"rr":2.75,"stop_pct":0.31,"zone_top":86666.0,"zone_bot":86536.0,"zone_kind":"rej"},{"id":"S34","side":"long","signal_utc":"2026-10-01 22:04","signal_bkk":"2026-10-02 05:04","touch_utc":"2026-10-01 21:40","entry":84693.0,"stop":84475.0,"target":85265.3,"rr":2.63,"stop_pct":0.26,"zone_top":84462.6,"zone_bot":84329.0,"zone_kind":"flip"},{"id":"S35","side":"short","signal_utc":"2026-11-15 20:04","signal_bkk":"2026-11-16 03:04","touch_utc":"2026-11-15 19:10","entry":64795.1,"stop":64976.8,"target":64240.0,"rr":3.06,"stop_pct":0.28,"zone_top":65327.0,"zone_bot":65120.9,"zone_kind":"flip"},{"id":"S36","side":"short","signal_utc":"2026-11-16 02:50","signal_bkk":"2026-11-16 09:50","touch_utc":"2026-11-16 02:02","entry":65037.2,"stop":65333.8,"target":64518.6,"rr":1.75,"stop_pct":0.46,"zone_top":65365.8,"zone_bot":65267.8,"zone_kind":"range"},{"id":"S37","side":"short","signal_utc":"2026-11-17 23:24","signal_bkk":"2026-11-18 06:24","touch_utc":"2026-11-17 23:11","entry":64936.4,"stop":65247.0,"target":63637.0,"rr":4.18,"stop_pct":0.48,"zone_top":65425.5,"zone_bot":65112.0,"zone_kind":"rej"},{"id":"S38","side":"short","signal_utc":"2026-11-19 00:00","signal_bkk":"2026-11-19 07:00","touch_utc":"2026-11-18 23:47","entry":62915.2,"stop":63266.0,"target":62030.8,"rr":2.52,"stop_pct":0.56,"zone_top":63264.2,"zone_bot":63169.3,"zone_kind":"rej"},{"id":"S39","side":"long","signal_utc":"2026-12-09 20:44","signal_bkk":"2026-12-10 03:44","touch_utc":"2026-12-09 19:36","entry":49992.1,"stop":49559.3,"target":51104.4,"rr":2.57,"stop_pct":0.87,"zone_top":49217.0,"zone_bot":48681.7,"zone_kind":"flip"},{"id":"S40","side":"short","signal_utc":"2026-12-11 18:34","signal_bkk":"2026-12-12 01:34","touch_utc":"2026-12-11 18:24","entry":46788.8,"stop":46931.9,"target":45620.9,"rr":8.16,"stop_pct":0.31,"zone_top":47047.0,"zone_bot":46821.0,"zone_kind":"rej"}]</script>
+<script>
+{
+const S = JSON.parse(document.getElementById("setups").textContent);
+const REASONS = ["4h against", "30m structure unclear", "Zone weak / not a real level", "No VRVP node", "RSI line not clean", "No 1m confirmation", "Cipher B not at band", "R:R too small", "Stop too tight", "Already moved / late", "News or low volume", "Clean setup"];
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1});
+let answers = {};      // id -> {decision, reasons, note, updated}
+let tzh = 0;
+try { const v = parseFloat(localStorage.getItem("replay-tz")); if (isFinite(v)) tzh = v; } catch (e) {}
+const pad = n => String(n).padStart(2, "0");
+function inTZ(utc) {
+  const d = new Date(utc.replace(" ", "T") + ":00Z");
+  const x = new Date(d.getTime() + tzh * 3600000);
+  return x.getUTCFullYear() + "-" + pad(x.getUTCMonth() + 1) + "-" + pad(x.getUTCDate()) + " " + pad(x.getUTCHours()) + ":" + pad(x.getUTCMinutes());
+}
+const tzName = () => tzh === 0 ? "UTC" : "UTC" + (tzh > 0 ? "+" : "") + tzh;
+function renderTZ() {
+  document.querySelectorAll(".tzrow button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.tz === tzh)));
+  if (document.activeElement !== $("tzc")) $("tzc").value = (tzh === 0 || tzh === 7) ? "" : tzh;
+}
+let cur = 0, db = null, noteTimer = null;
+const LS = "replay-test-answers-v1";
+try { answers = JSON.parse(localStorage.getItem(LS) || "{}") || {}; } catch (e) { answers = {}; }
+
+function saveLocal() { try { localStorage.setItem(LS, JSON.stringify(answers)); } catch (e) {} }
+function status(t) { $("status").textContent = t; }
+
+async function push(id) {
+  saveLocal();
+  if (!db) { status("Saved in this browser only. Use Copy answers to send them."); return; }
+  try {
+    await db.doc("answers/" + id).set({ ...answers[id], id });
+    status("Saved " + id + ".");
+  } catch (e) { status("Could not save online (" + (e && e.message || "error") + "). Kept in this browser; Copy answers still works."); }
+}
+
+function renderList() {
+  $("list").innerHTML = S.map((s, i) => {
+    const a = answers[s.id], d = a && a.decision;
+    return `<li><button type="button" data-i="${i}" aria-current="${i === cur}"><span>${s.id}</span><span class="side">${s.side === "long" ? "Long" : "Short"}</span><span>${s.signal_utc.slice(0, 10)}</span>${d ? `<span class="tag t-${d}">${d[0].toUpperCase() + d.slice(1)}</span>` : "<span></span>"}</button></li>`;
+  }).join("");
+  const n = S.filter(s => answers[s.id] && answers[s.id].decision).length;
+  $("count").textContent = n + " of " + S.length + " decided";
+  $("fill").style.width = (n / S.length * 100) + "%";
+}
+
+function renderDetail() {
+  const s = S[cur], a = answers[s.id] || {};
+  $("d-title").textContent = (s.side === "long" ? "Long" : "Short") + " · " + s.signal_utc.slice(0, 10);
+  $("d-id").textContent = s.id + " of " + S.length;
+  $("d-jump").textContent = inTZ(s.signal_utc) + " " + tzName();
+  $("d-when").textContent = "That is the 1m signal candle; entry is its close. The code's zone was first touched at " + inTZ(s.touch_utc) + " " + tzName() + ".";
+  const lv = [["Entry", fmt(s.entry), "close of signal candle"], ["Stop", fmt(s.stop), s.stop_pct + "% away"], ["Target", fmt(s.target), "where the push began"], ["R:R", s.rr.toFixed(2), "planned"]];
+  $("d-levels").innerHTML = lv.map(x => `<div class="lv"><span>${x[0]}</span><b>${x[1]}</b><span>${x[2]}</span></div>`).join("");
+  const kind = {rej: "15m rejection zone", flip: "15m flip zone (old support/resistance)", range: "15m range / volume node"}[s.zone_kind] || s.zone_kind;
+  $("d-zone").textContent = "Code's zone: " + kind + ", " + fmt(s.zone_bot) + " to " + fmt(s.zone_top) + ".";
+  document.querySelectorAll(".dec button").forEach(b => b.setAttribute("aria-pressed", String(a.decision === b.dataset.d)));
+  const rs = a.reasons || [];
+  $("chips").innerHTML = REASONS.map((r, i) => `<button type="button" data-r="${i}" aria-pressed="${rs.includes(r)}">${r}</button>`).join("");
+  if (document.activeElement !== $("note")) $("note").value = a.note || "";
+  status("");
+}
+
+function render() { renderTZ(); renderList(); renderDetail(); }
+function setTZ(v) { if (!isFinite(v)) return; tzh = v; try { localStorage.setItem("replay-tz", String(v)); } catch (e) {} render(); }
+document.querySelector(".tzrow").addEventListener("click", e => { const b = e.target.closest("button[data-tz]"); if (b) setTZ(+b.dataset.tz); });
+$("tzc").addEventListener("change", () => { const v = parseFloat($("tzc").value); if (isFinite(v) && v >= -12 && v <= 14) setTZ(v); });
+async function copyText(btn, txt, label) {
+  try { await navigator.clipboard.writeText(txt); btn.textContent = "Copied"; setTimeout(() => btn.textContent = label, 1500); }
+  catch (e) { status("Copy was blocked; select the text and copy it by hand."); }
+}
+$("copyjump").addEventListener("click", () => copyText($("copyjump"), inTZ(S[cur].signal_utc), "Copy time"));
+$("copypine").addEventListener("click", async () => {
+  const pre = $("pine"), btn = $("copypine");
+  try { await navigator.clipboard.writeText(pre.textContent); btn.textContent = "Copied: all " + pre.textContent.split("\n").length + " lines"; setTimeout(() => btn.textContent = "Copy marker script", 2500); }
+  catch (e) {
+    const r = document.createRange(); r.selectNodeContents(pre); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    status(""); btn.textContent = "Selected: press Cmd+C"; setTimeout(() => btn.textContent = "Copy marker script", 4000);
+  }
+});
+function rec(id) { return answers[id] || (answers[id] = {decision: "", reasons: [], note: ""}); }
+
+$("list").addEventListener("click", e => {
+  const b = e.target.closest("button[data-i]"); if (!b) return;
+  flushNote(); cur = +b.dataset.i; render(); snap();
+});
+document.querySelector(".dec").addEventListener("click", e => {
+  const b = e.target.closest("button[data-d]"); if (!b) return;
+  const s = S[cur], a = rec(s.id);
+  a.decision = a.decision === b.dataset.d ? "" : b.dataset.d; a.updated = new Date().toISOString();
+  render(); push(s.id);
+});
+$("chips").addEventListener("click", e => {
+  const b = e.target.closest("button[data-r]"); if (!b) return;
+  const s = S[cur], a = rec(s.id), r = REASONS[+b.dataset.r];
+  a.reasons = a.reasons.includes(r) ? a.reasons.filter(x => x !== r) : [...a.reasons, r]; a.updated = new Date().toISOString();
+  renderDetail(); push(s.id);
+});
+function flushNote() {
+  if (noteTimer) { clearTimeout(noteTimer); noteTimer = null; const s = S[cur], a = rec(s.id); if (a.note !== $("note").value) { a.note = $("note").value; a.updated = new Date().toISOString(); push(s.id); } }
+}
+$("note").addEventListener("input", () => {
+  clearTimeout(noteTimer); snap();
+  noteTimer = setTimeout(() => { noteTimer = 1; flushNote(); }, 900);
+});
+$("note").addEventListener("blur", () => { if (noteTimer) { noteTimer = 1; flushNote(); } });
+$("prev").addEventListener("click", () => { flushNote(); cur = (cur - 1 + S.length) % S.length; render(); snap(); });
+$("next").addEventListener("click", () => {
+  flushNote();
+  for (let k = 1; k <= S.length; k++) { const i = (cur + k) % S.length; if (!(answers[S[i].id] && answers[S[i].id].decision)) { cur = i; break; } }
+  render(); snap();
+});
+document.addEventListener("keydown", e => {
+  if (e.target.closest("textarea,input")) return;
+  if (e.key === "ArrowLeft") $("prev").click();
+  if (e.key === "ArrowRight") $("next").click();
+});
+$("copy").addEventListener("click", async () => {
+  flushNote();
+  const txt = "Replay test answers\n" + S.map(s => { const a = answers[s.id] || {}; return [s.id, a.decision || "-", (a.reasons || []).join("; "), a.note || ""].join(" | "); }).join("\n");
+  try { await navigator.clipboard.writeText(txt); $("copy").textContent = "Copied"; setTimeout(() => $("copy").textContent = "Copy answers", 1500); }
+  catch (e) { status("Copy was blocked; select the list text manually."); }
+});
+addEventListener("claude:export", e => e.detail.setRows("#list", S.map(s => { const a = answers[s.id] || {}; return {Setup: s.id, Side: s.side, "Signal UTC": s.signal_utc, Entry: s.entry, Stop: s.stop, Target: s.target, Decision: a.decision || "", Reasons: (a.reasons || []).join("; "), Note: a.note || ""}; })));
+
+function snap() { window.claude?.hot?.snapshot(() => ({cur, draft: $("note").value, draftId: S[cur].id})); }
+function start(d) {
+  if (d && Number.isInteger(d.cur) && d.cur >= 0 && d.cur < S.length) cur = d.cur;
+  render();
+  if (d && d.draftId === S[cur].id && typeof d.draft === "string" && d.draft !== (rec(S[cur].id).note || "")) { $("note").value = d.draft; noteTimer = 1; flushNote(); }
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+
+(async () => {
+  const timer = setTimeout(() => status("Online saving is not available yet; answers are kept in this browser."), 10000);
+  try { db = await window.claude?.use?.("db"); } catch (e) { db = null; }
+  if (!db) { clearTimeout(timer); return; }
+  db.collection("answers").onSnapshot(q => {
+    clearTimeout(timer);
+    let changed = false;
+    q.docs.forEach(doc => {
+      const v = doc.data(), id = doc.id;
+      if (!S.some(s => s.id === id)) return;
+      const mine = answers[id];
+      if (!mine || !mine.updated || (v.updated && v.updated > mine.updated)) {
+        answers[id] = {decision: String(v.decision || ""), reasons: Array.isArray(v.reasons) ? v.reasons.map(String) : [], note: String(v.note || ""), updated: String(v.updated || "")};
+        changed = true;
+      }
+    });
+    // answers saved only locally (before db was reachable) go up once
+    if (!q.metadata?.fromCache) S.forEach(s => { const a = answers[s.id]; if (a && a.updated && !q.docs.some(d => d.id === s.id)) push(s.id); });
+    if (changed) { saveLocal(); render(); }
+  }, err => { clearTimeout(timer); status("Could not load saved answers (" + (err && err.message || "error") + ")."); });
+})();
+}
+</script>
+</body></html>

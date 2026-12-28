@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BTC + Nasdaq plan simulator</title>
+<meta name="claude:search" content="A Monte Carlo simulator for a two-asset portfolio of Bitcoin and the Nasdaq-100 in Thai baht. You set the split, how the money goes in (all at once, spread over months, or part now and the rest on Bitcoin dips), top-ups, rebalancing and market outlooks, and it shows the range of outcomes as a fan chart, compares the plan with simpler choices, and scans every Bitcoin share from 0 to 100%.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE a money tool, read like a financial paper's graphics desk; plain, exact, no hype
+   IDEA a trading plan sheet: the rules on the left, 5,000 futures of those rules on the right
+   PICTURE fan chart of the plan in Bitcoin orange, with all-Bitcoin and all-Nasdaq medians as thin reference lines
+   COLOUR white / near-black ground, ink, concrete panels; orange = Bitcoin, blue = Nasdaq, red only for loss
+   TYPE Hanken Grotesk 700 for titles and figures, 400/500 for text
+   LAYOUT finding + KPIs on top; controls 340px left, fan right; comparison, mix scan, assumptions below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#141414,#efefec);--mute:light-dark(#5e5e5a,#a3a39e);--panel:light-dark(#efefec,#242423);--rule:light-dark(#d8d8d4,#3a3a38);--acc:light-dark(#e2780a,#f7931a);--ndx:light-dark(#257de0,#338ced);--loss:light-dark(#d02b2c,#eb6263);--cash:light-dark(#9a9a94,#76766f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,44px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,3.6vw,44px);line-height:1.08;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance;font-weight:700}
+h2{font-size:24px;line-height:1.15;letter-spacing:-.01em;margin:0 0 6px;text-wrap:balance}
+h3{font-size:16px;margin:16px 0 6px}
+p{margin:0 0 10px;max-width:70ch}
+.sub{color:var(--mute);margin:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));border-top:2px solid var(--ink);margin-top:18px}
+.kpi{padding:10px 12px 4px 0;border-right:1px solid var(--rule)}
+.kpi:last-child{border-right:0}
+.kpi b{display:block;font-size:clamp(21px,2.2vw,28px);font-weight:700;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--mute);font-size:14px}
+.main{display:grid;grid-template-columns:340px minmax(0,1fr);gap:28px;align-items:start}
+.panel{background:var(--panel);padding:18px;border-radius:6px}
+.fig{position:relative;min-height:640px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig.sm{min-height:340px}
+svg text{font:13px "Hanken Grotesk",sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+svg text.lab{fill:var(--ink);font-weight:600}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:8px 10px;font-size:13px;line-height:1.45;box-shadow:0 2px 8px rgb(0 0 0/.12);display:none;white-space:nowrap;z-index:2}
+.tip b{font-variant-numeric:tabular-nums}
+.strip{display:flex;gap:2px;height:14px;margin:6px 0 4px}
+.strip i{display:block;height:100%;border-radius:3px}
+.split{display:flex;justify-content:space-between;font-weight:700;font-variant-numeric:tabular-nums}
+.split .b{color:var(--acc)}.split .n{color:var(--ndx)}
+input[type=range]{width:100%;height:28px;accent-color:var(--acc);margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--rule)}
+.ctl .full{grid-column:1/-1}
+.ctl label{font-size:13px;color:var(--mute);display:block}
+select,input[type=number]{font:16px "Hanken Grotesk",sans-serif;width:100%;min-height:40px;padding:6px 8px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink)}
+button{font:600 14px "Hanken Grotesk",sans-serif;min-height:40px;padding:6px 12px;border:1px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{background:var(--panel)}
+button.pri{background:var(--ink);color:var(--bg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hint{font-size:13px;color:var(--mute);margin:2px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:36px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{border-bottom:2px solid var(--ink);font-weight:600;vertical-align:bottom;white-space:normal}
+td{font-variant-numeric:tabular-nums}
+td.best{font-weight:700}
+.note{font-size:14px;color:var(--mute)}
+.alt{background:var(--panel)}
+.as input{width:5.5em;min-height:36px}
+.busy{opacity:.55;transition:opacity .15s}
+.meter{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:14px;margin-bottom:8px}
+.meter .tr{height:10px;border-radius:0 3px 3px 0;background:var(--acc)}
+.meter output{text-align:right;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){.busy{transition:none}}
+@media(max-width:900px){.main,.two{grid-template-columns:minmax(0,1fr)}.main .panel{order:2}.fig{min-height:360px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.kpi{padding-right:8px}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <h1 id="ttl">Running 5,000 simulated futures…</h1>
+  <p class="sub" id="lede">Bitcoin and Nasdaq-100 plan, in Thai baht, simulated month by month.</p>
+  <div class="kpis" id="kpis"></div>
+ </div>
+</header>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap main">
+  <form class="panel" id="f" autocomplete="off">
+   <h2 style="font-size:20px;margin:0">Your plan</h2>
+   <label for="w" class="hint" style="margin-top:10px;display:block">Split of the invested money</label>
+   <div class="split"><span class="b" id="wb"></span><span class="n" id="wn"></span></div>
+   <div class="strip" id="strip"></div>
+   <input type="range" id="w" min="0" max="100" step="5" value="40" aria-label="Bitcoin share">
+   <div class="ctl">
+    <div><label for="amt">Starting money (฿)</label><input type="number" id="amt" min="10000" step="10000" value="1000000"></div>
+    <div><label for="top">Monthly top-up (฿)</label><input type="number" id="top" min="0" step="1000" value="0"></div>
+    <div class="full"><label for="entry">How the starting money goes in</label><select id="entry"><option value="lump">All in now</option><option value="dca">Spread evenly over several months</option><option value="dip" selected>Part now, the rest on Bitcoin dips</option></select></div>
+    <div class="full" id="gDca" hidden><label for="K">Spread over</label><select id="K"><option value="3">3 months</option><option value="6" selected>6 months</option><option value="12">12 months</option><option value="24">24 months</option></select></div>
+    <div id="gRes"><label for="res">Kept back for dips</label><select id="res"><option value=".25">25%</option><option value=".4">40%</option><option value=".5" selected>50%</option><option value=".6">60%</option></select></div>
+    <div id="gDl"><label for="dl">Buy the rest anyway after</label><select id="dl"><option value="6">6 months</option><option value="12" selected>12 months</option><option value="24">24 months</option><option value="0">Never, hold cash</option></select></div>
+    <div id="gTrg"><label for="trg">Buy at Bitcoin falls of</label><select id="trg"><option value="10,20,30">−10, −20, −30%</option><option value="15,30,45" selected>−15, −30, −45%</option><option value="20,35,50">−20, −35, −50%</option></select></div>
+    <div id="gPx"><label for="px">Bitcoin price now (US$)</label><input type="number" id="px" min="1" step="100" value="47400"></div>
+    <p class="hint full" id="trgTxt"></p>
+    <div><label for="yrs">Horizon</label><select id="yrs"><option>1</option><option>3</option><option selected>5</option><option>7</option><option>10</option></select></div>
+    <div><label for="reb">Rebalancing</label><select id="reb"><option value="12">Yearly</option><option value="3">Quarterly</option><option value="-1">When Bitcoin drifts 10 points</option><option value="0">Never (let it run)</option></select></div>
+    <div><label for="sb">Bitcoin outlook</label><select id="sb"><option value="bear">Bear: 10% / yr</option><option value="base" selected>Base: 30% / yr</option><option value="bull">Bull: 50% / yr</option></select></div>
+    <div><label for="sn">Nasdaq outlook</label><select id="sn"><option value="bear">Bear: 4% / yr</option><option value="base" selected>Base: 11% / yr</option><option value="bull">Bull: 16% / yr</option></select></div>
+    <div><label for="np">Paths</label><select id="np"><option>2000</option><option selected>5000</option><option>10000</option></select></div>
+   </div>
+   <div class="row" style="margin-top:14px"><button type="button" class="pri" id="rerun">New random draw</button><button type="button" id="reset">Reset</button></div>
+  </form>
+  <div>
+   <h2 id="fanH">Range of portfolio value, month by month</h2>
+   <div class="legend"><span><i style="background:color-mix(in srgb,var(--acc) 22%,transparent)"></i>Your plan, 5th–95th percentile</span><span><i style="background:color-mix(in srgb,var(--acc) 45%,transparent)"></i>25th–75th</span><span><i style="background:var(--acc);height:3px"></i>Median</span><span><i style="background:var(--ink);height:2px"></i>All Bitcoin, median</span><span><i style="background:var(--ndx);height:2px"></i>All Nasdaq, median</span><span><i style="background:var(--mute);height:2px"></i>Money put in</span></div>
+   <div class="fig" id="fanBox"><svg id="fan" role="img" aria-label="Fan chart of simulated portfolio value"></svg><div class="tip" id="fanTip"></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt">
+ <div class="wrap">
+  <h2 id="cmpH">Your plan against simpler choices</h2>
+  <p class="note">All columns use the same simulated market paths, so differences come from the rules alone. "Same split, all in now" uses your split and rebalancing but invests everything on day one.</p>
+  <div class="scroll"><table id="cmp"></table></div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap two">
+  <div>
+   <h2 id="mixH">How the Bitcoin share changes the outcome</h2>
+   <p class="note">Each point reruns your plan's entry and rebalancing rules with a different split, on the same paths. The dot marks your split.</p>
+   <div class="legend"><span><i style="background:var(--acc);height:3px"></i>Median final value</span><span><i style="background:var(--loss);height:3px"></i>Bad case (5th percentile)</span><span><i style="background:var(--mute);height:2px"></i>Money put in</span></div>
+   <div class="fig sm" id="mixBox"><svg id="mix" role="img" aria-label="Line chart of outcome by Bitcoin share"></svg><div class="tip" id="mixTip"></div></div>
+  </div>
+  <div>
+   <h2 id="entH">How your entry played out</h2>
+   <div id="ent"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt">
+ <div class="wrap two">
+  <div>
+   <h2>Assumptions, in Thai baht</h2>
+   <p class="note">Expected return is the yearly arithmetic mean; typical (geometric) growth is lower by about half the variance. Returns include an allowance for USD/THB moves. Edit any cell to rerun.</p>
+   <div class="scroll"><table id="asm" class="as"></table></div>
+  </div>
+  <div>
+   <h2>How the simulation works</h2>
+   <p>Each path steps forward a month at a time. Bitcoin and Nasdaq returns are drawn together from a fat-tailed Student-t distribution (5 degrees of freedom) linked by the correlation, so crash months come more often than a bell curve allows and often hit both at once.</p>
+   <p>Money waiting to be invested earns the cash rate. Dip buys check the month-end Bitcoin price against the price on day one; each level reached buys one equal tranche of the reserve, split by your ratio. Intramonth wicks are ignored, so real limit orders would fill a bit more often.</p>
+   <p>Top-ups are invested straight away at your split. Rebalancing resets the invested part to your split; cash waiting for a dip is left alone.</p>
+   <p class="note">Illustration only, not financial advice. Forward returns are assumptions, not forecasts. Bitcoin has had several 70–80% falls and the Nasdaq-100 fell about 80% from 2000 to 2002. Fees, taxes and exchange spreads are not included.</p>
+  </div>
+ </div>
+</section>
+
+<script>
+{
+const SB={bear:[.10,.65],base:[.30,.60],bull:[.50,.60]},SN={bear:[.04,.25],base:[.11,.22],bull:[.16,.22]};
+const DEF={w:40,mb:.30,vb:.60,mn:.11,vn:.22,rc:.018,rho:.40,seed:20261210};
+const DF=5,$=id=>document.getElementById(id);
+const fmt=v=>{const a=Math.abs(v);return (v<0?'-':'')+'฿'+(a>=1e6?(a/1e6).toFixed(a>=1e7?1:2)+'M':Math.round(a/1e3)+'k')};
+const pc=v=>(v*100).toFixed(Math.abs(v)<.1&&v!==0?1:0)+'%';
+const usd=v=>'$'+(v>=1e4?(v/1e3).toFixed(1)+'k':Math.round(v).toLocaleString());
+const IDS=['w','amt','top','entry','K','res','dl','trg','px','yrs','reb','sb','sn','np'];
+let st={...DEF};
+try{const s=JSON.parse(localStorage.getItem('btcndx1')||'null');if(s&&typeof s==='object'){Object.assign(st,s.st||{});if(s.ui)for(const k in s.ui)if($(k))$(k).value=s.ui[k]}}catch(e){}
+const save=()=>{try{const ui={};IDS.forEach(k=>ui[k]=$(k).value);localStorage.setItem('btcndx1',JSON.stringify({st,ui}))}catch(e){}};
+
+function rng(seed){let a=seed>>>0,sp=null;const u=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ return()=>{if(sp!==null){const v=sp;sp=null;return v}let x,y,r;do{x=2*u()-1;y=2*u()-1;r=x*x+y*y}while(r>=1||r===0);const f=Math.sqrt(-2*Math.log(r)/r);sp=y*f;return x*f}}
+function paths(P,M,seed){const nz=rng(seed),rb=new Float64Array(P*M),rn=new Float64Array(P*M);
+ const sb=st.vb/Math.sqrt(12),sn=st.vn/Math.sqrt(12),db=Math.log(1+st.mb/12)-sb*sb/2,dn=Math.log(1+st.mn/12)-sn*sn/2,q=Math.sqrt(1-st.rho**2);
+ for(let i=0;i<P*M;i++){const z1=nz(),z2=nz();let c=0;for(let d=0;d<DF;d++){const g=nz();c+=g*g}const tf=Math.sqrt((DF-2)/c);
+  rb[i]=Math.exp(db+sb*z1*tf)-1;rn[i]=Math.exp(dn+sn*(st.rho*z1+q*z2)*tf)-1}
+ return{rb,rn}}
+// s: {w, mode, K, res, trg[], dl, reb}
+function run(p,X,s,keep){const {P,M,amt,top}=p,rcm=Math.pow(1+st.rc,1/12)-1,w=s.w;
+ const fin=new Float64Array(P),mdd=new Float64Array(P),V=keep?new Float64Array(P*(M+1)):null;
+ const hits=new Array(s.trg.length).fill(0);let forced=0,idle=0;
+ for(let k=0;k<P;k++){let b=0,n=0,c=amt,px=1,h=0,done=false;
+  const put=x=>{x=Math.min(x,c);b+=x*w;n+=x*(1-w);c-=x};
+  if(s.mode==='lump')put(amt);else if(s.mode==='dca')put(amt/s.K);else put(amt*(1-s.res));
+  const tr=amt*s.res/s.trg.length;let pk=amt,dd=0;if(keep)V[k*(M+1)]=amt;
+  for(let m=1;m<=M;m++){const i=k*M+m-1;b*=1+X.rb[i];n*=1+X.rn[i];c*=1+rcm;px*=1+X.rb[i];
+   if(top){c+=top;put(top)}
+   if(s.mode==='dca'&&m<s.K)put(amt/s.K);
+   if(s.mode==='dip'&&!done){while(h<s.trg.length&&px<=1-s.trg[h]){put(tr);hits[h]++;h++}
+    if(h>=s.trg.length)done=true;else if(s.dl&&m===s.dl){put(c);forced++;done=true}}
+   const iv=b+n;if(iv>0&&(s.reb>0&&m%s.reb===0||s.reb<0&&Math.abs(b/iv-w)>.10)){b=iv*w;n=iv*(1-w)}
+   const t=b+n+c;if(t>pk)pk=t;const d=1-t/pk;if(d>dd)dd=d;if(keep)V[k*(M+1)+m]=t;
+   if(m===M){fin[k]=t;mdd[k]=dd;idle+=c}}
+ }
+ let band=null;if(keep){const Q=[.05,.25,.5,.75,.95],col=new Float64Array(P);band=Q.map(()=>new Float64Array(M+1));
+  for(let m=0;m<=M;m++){for(let k=0;k<P;k++)col[k]=V[k*(M+1)+m];col.sort();Q.forEach((q,j)=>band[j][m]=col[Math.min(P-1,Math.floor(q*P))])}}
+ return{fin,mdd,band,hits:hits.map(x=>x/P),forced:forced/P,idle:idle/P}}
+function stats(f,d,inv,yrs){const s=Float64Array.from(f).sort(),n=s.length,q=x=>s[Math.min(n-1,Math.floor(x*n))],dm=Float64Array.from(d).sort();let mean=0,loss=0,dbl=0,half=0;
+ for(const v of s){mean+=v;if(v<inv)loss++;if(v>=2*inv)dbl++;if(v<.5*inv)half++}
+ return{med:q(.5),mean:mean/n,p5:q(.05),p95:q(.95),loss:loss/n,dbl:dbl/n,half:half/n,mdd:dm[Math.floor(n/2)],cagr:Math.pow(q(.5)/inv,1/yrs)-1}}
+function nice(max,n){const raw=max/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p,s=(f<1.5?1:f<3?2:f<7?5:10)*p,o=[];for(let v=0;v<=max+1e-9;v+=s)o.push(v);return o}
+
+let R=null,par=null;
+function plan(){return{w:+$('w').value/100,mode:$('entry').value,K:+$('K').value,res:+$('res').value,trg:$('trg').value.split(',').map(x=>x/100),dl:+$('dl').value,reb:+$('reb').value}}
+function ui(){const w=+$('w').value,m=$('entry').value;
+ $('wb').textContent=w+'% Bitcoin';$('wn').textContent=(100-w)+'% Nasdaq-100';
+ $('strip').innerHTML=(w?`<i style="flex:${w};background:var(--acc)"></i>`:'')+(w<100?`<i style="flex:${100-w};background:var(--ndx)"></i>`:'');
+ $('gDca').hidden=m!=='dca';['gRes','gDl','gTrg','gPx','trgTxt'].forEach(id=>$(id).hidden=m!=='dip');
+ const px=+$('px').value||0,amt=+$('amt').value||0,res=+$('res').value,tg=$('trg').value.split(',');
+ $('trgTxt').textContent=px?`Buys ${fmt(amt*res/tg.length)} each time Bitcoin closes a month at or below ${tg.map(t=>usd(px*(1-t/100))).join(', ')}. ${fmt(amt*(1-res))} goes in now.`:''}
+
+function drawFan(){if(!R)return;const s=$('fan'),W=s.clientWidth,Hh=s.clientHeight,narrow=W<520;
+ const ml=narrow?46:58,mr=narrow?62:84,mt=14,mb=30,iw=W-ml-mr,ih=Hh-mt-mb,M=par.M,b=R.plan.band,bb=R.btc.band[2],nb=R.ndx.band[2];
+ const inv=Array.from({length:M+1},(_,m)=>par.amt+par.top*m);
+ const ymax=Math.max(...b[4],inv[M])*1.06,ticks=nice(ymax,narrow?4:6);
+ const x=m=>ml+iw*m/M,y=v=>mt+ih*(1-Math.min(v,ymax)/ymax);
+ const area=(lo,hi)=>{let d='M'+x(0)+','+y(hi[0]);for(let m=1;m<=M;m++)d+='L'+x(m).toFixed(1)+','+y(hi[m]).toFixed(1);for(let m=M;m>=0;m--)d+='L'+x(m).toFixed(1)+','+y(lo[m]).toFixed(1);return d+'Z'};
+ const line=a=>Array.from(a).map((v,m)=>(m?'L':'M')+x(m).toFixed(1)+','+y(v).toFixed(1)).join('');
+ const yr=par.years,xt=[];for(let k=0;k<=yr;k++)if(!narrow||yr<=5||k%2===0)xt.push(k);
+ let h=ticks.map(v=>`<line x1="${ml}" x2="${ml+iw}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${ml-8}" y="${y(v)+4}" text-anchor="end">${v===0?'0':fmt(v)}</text>`).join('');
+ h+=xt.map(k=>`<text x="${x(k*12)}" y="${Hh-8}" text-anchor="middle">${k===0?'Now':(narrow?k+'y':'Year '+k)}</text>`).join('');
+ h+=`<path d="${area(b[0],b[4])}" fill="var(--acc)" fill-opacity=".2"/><path d="${area(b[1],b[3])}" fill="var(--acc)" fill-opacity=".38"/>`;
+ h+=`<path d="${line(inv)}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 4"/><path d="${line(nb)}" fill="none" stroke="var(--ndx)" stroke-width="1.5"/><path d="${line(bb)}" fill="none" stroke="var(--ink)" stroke-width="1.5"/><path d="${line(b[2])}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`;
+ const lab=[[b[4][M],'95th'],[b[2][M],'Median'],[b[0][M],'5th']].map(([v,t])=>({v,t,yy:y(v)}));
+ for(let i=1;i<3;i++)if(lab[i].yy-lab[i-1].yy<32)lab[i].yy=lab[i-1].yy+32;
+ h+=lab.map(l=>`<text class="lab" x="${ml+iw+8}" y="${l.yy-2}">${fmt(l.v)}</text><text x="${ml+iw+8}" y="${l.yy+13}">${l.t}</text>`).join('');
+ h+=`<line id="cx" y1="${mt}" y2="${mt+ih}" stroke="var(--ink)" visibility="hidden"/><rect id="hit" x="${ml}" y="${mt}" width="${iw}" height="${ih}" fill="transparent"/>`;
+ s.innerHTML=h;const tip=$('fanTip'),cx=s.querySelector('#cx');
+ const mv=e=>{const rc=s.getBoundingClientRect(),m=Math.max(0,Math.min(M,Math.round((e.clientX-rc.left-ml)/iw*M)));
+  cx.setAttribute('x1',x(m));cx.setAttribute('x2',x(m));cx.setAttribute('visibility','visible');
+  tip.innerHTML=`<div>${m===0?'Start':`Year ${Math.floor(m/12)}, month ${m%12}`}</div>95th <b>${fmt(b[4][m])}</b><br>75th <b>${fmt(b[3][m])}</b><br>Median <b>${fmt(b[2][m])}</b><br>25th <b>${fmt(b[1][m])}</b><br>5th <b>${fmt(b[0][m])}</b><br><span style="color:var(--mute)">All BTC median ${fmt(bb[m])}<br>All Nasdaq median ${fmt(nb[m])}<br>Put in ${fmt(inv[m])}</span>`;
+  tip.style.display='block';tip.style.left=(x(m)+14+tip.offsetWidth>W?x(m)-14-tip.offsetWidth:x(m)+14)+'px';tip.style.top=(mt+8)+'px'};
+ const hit=s.querySelector('#hit');hit.addEventListener('pointermove',mv);hit.addEventListener('pointerdown',mv);hit.addEventListener('pointerleave',()=>{tip.style.display='none';cx.setAttribute('visibility','hidden')})}
+
+function drawMix(){if(!R)return;const s=$('mix'),W=s.clientWidth,Hh=s.clientHeight,narrow=W<520,S=R.mix,inv=par.amt+par.top*par.M;
+ const ml=narrow?46:58,mr=16,mt=14,mb=34,iw=W-ml-mr,ih=Hh-mt-mb;
+ const ymax=Math.max(...S.map(o=>o.med),inv)*1.08,ticks=nice(ymax,narrow?4:5);
+ const x=i=>ml+iw*i/10,y=v=>mt+ih*(1-v/ymax),pl=k=>S.map((o,i)=>(i?'L':'M')+x(i).toFixed(1)+','+y(o[k]).toFixed(1)).join('');
+ let h=ticks.map(v=>`<line x1="${ml}" x2="${ml+iw}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${ml-8}" y="${y(v)+4}" text-anchor="end">${v===0?'0':fmt(v)}</text>`).join('');
+ h+=S.map((_,i)=>(!narrow||i%2===0)?`<text x="${x(i)}" y="${Hh-14}" text-anchor="middle">${i*10}%</text>`:'').join('')+`<text x="${ml+iw/2}" y="${Hh}" text-anchor="middle">Bitcoin share</text>`;
+ h+=`<line x1="${ml}" x2="${ml+iw}" y1="${y(inv)}" y2="${y(inv)}" stroke="var(--mute)" stroke-dasharray="5 4"/>`;
+ h+=`<path d="${pl('p5')}" fill="none" stroke="var(--loss)" stroke-width="2.5"/><path d="${pl('med')}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`;
+ const wx=ml+iw*par.plan.w,a=R.ps;h+=`<circle cx="${wx}" cy="${y(a.med)}" r="6" fill="var(--acc)" stroke="var(--bg)" stroke-width="2"/><circle cx="${wx}" cy="${y(a.p5)}" r="6" fill="var(--loss)" stroke="var(--bg)" stroke-width="2"/>`;
+ h+=S.map((_,i)=>`<rect data-i="${i}" x="${x(i)-iw/20}" y="${mt}" width="${iw/10}" height="${ih}" fill="transparent"/>`).join('');
+ s.innerHTML=h;const tip=$('mixTip');
+ s.querySelectorAll('rect').forEach(r=>{const i=+r.dataset.i,o=S[i],show=()=>{tip.innerHTML=`<div>${i*10}% Bitcoin, ${100-i*10}% Nasdaq</div>Median <b>${fmt(o.med)}</b><br>Bad case <b>${fmt(o.p5)}</b><br>Chance of a loss <b>${pc(o.loss)}</b><br>Median deepest fall <b>−${pc(o.mdd)}</b>`;tip.style.display='block';tip.style.left=Math.min(W-tip.offsetWidth,Math.max(0,x(i)-tip.offsetWidth/2))+'px';tip.style.top='0px'};r.addEventListener('pointerenter',show);r.addEventListener('pointerdown',show);r.addEventListener('pointerleave',()=>tip.style.display='none')})}
+
+function render(){const p=par,yrs=p.years,inv=p.amt+p.top*p.M,yw=yrs===1?'1 year':yrs+' years',sp=p.plan;
+ const a=R.ps,ls=stats(R.lump.fin,R.lump.mdd,inv,yrs),bs=stats(R.btc.fin,R.btc.mdd,inv,yrs),ns=stats(R.ndx.fin,R.ndx.mdd,inv,yrs);
+ $('ttl').textContent=`In ${yw} the median path turns ${fmt(inv)} into ${fmt(a.med)}; 1 in 20 ends below ${fmt(a.p5)}`;
+ const ent={lump:'all in now',dca:`spread over ${sp.K} months`,dip:`${pc(1-sp.res)} now and ${pc(sp.res)} on Bitcoin dips`}[sp.mode];
+ $('lede').textContent=`${fmt(p.amt)}${p.top?` plus ${fmt(p.top)} a month`:''}, ${Math.round(sp.w*100)}% Bitcoin / ${Math.round(100-sp.w*100)}% Nasdaq-100, ${ent}, ${$('reb').selectedOptions[0].text.toLowerCase()} rebalancing. ${p.P.toLocaleString()} simulated paths.`;
+ $('kpis').innerHTML=[[fmt(a.med),`Median value, ${a.med>=inv?'+':''}${pc(a.med/inv-1)}`],[p.top?(a.med/inv).toFixed(2)+'×':pc(a.cagr),p.top?'Median multiple of money put in':'Median yearly growth'],[fmt(a.p5),'Bad case (5th pct)'],[fmt(a.p95),'Good case (95th pct)'],[pc(a.loss),'Chance of ending at a loss'],['−'+pc(a.mdd),'Median deepest fall']].map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+ $('fanH').textContent=`Range of portfolio value over ${yw}`;
+ const cols=sp.mode==='lump'?[['Your plan',a],['100% Bitcoin',bs],['100% Nasdaq-100',ns]]:[['Your plan',a],['Same split, all in now',ls],['100% Bitcoin',bs],['100% Nasdaq-100',ns]];
+ const rows=[['Median final value','med',fmt,1],['Average final value','mean',fmt,1],['Bad case, 5th percentile','p5',fmt,1],['Good case, 95th percentile','p95',fmt,1],['Chance of a loss','loss',pc,-1],['Chance of losing half or more','half',pc,-1],['Chance of doubling','dbl',pc,1],['Median deepest fall','mdd',v=>'−'+pc(v),-1]];
+ $('cmp').innerHTML=`<thead><tr><th>After ${yw}</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>`+rows.map(([l,k,f,dir])=>{const vals=cols.map(c=>c[1][k]),best=dir>0?Math.max(...vals):Math.min(...vals);return `<tr><td>${l}</td>${cols.map(c=>`<td class="${c[1][k]===best?'best':''}">${f(c[1][k])}</td>`).join('')}</tr>`}).join('')+'</tbody>';
+ if(sp.mode==='lump')$('cmpH').textContent=`Your plan keeps ${Math.round(a.med/bs.med*100)}% of all-Bitcoin's median with a bad case ${fmt(Math.abs(a.p5-bs.p5))} ${a.p5>=bs.p5?'better':'worse'}`;
+ else{const dm=a.med-ls.med,d5=a.p5-ls.p5;$('cmpH').textContent=`Against going all in now, your entry rule ${dm>=0?'adds':'costs'} ${fmt(Math.abs(dm))} on the median and ${d5>=0?'lifts':'lowers'} the bad case by ${fmt(Math.abs(d5))}`}
+ const S=R.mix;let iM=0,i5=0;S.forEach((o,i)=>{if(o.med>S[iM].med)iM=i;if(o.p5>S[i5].p5)i5=i});
+ $('mixH').textContent=`Median keeps rising with more Bitcoin; the bad case is best at ${i5*10}% Bitcoin`;
+ if(iM<10)$('mixH').textContent=`Best median at ${iM*10}% Bitcoin; best bad case at ${i5*10}%`;
+ const P=R.plan;let eh='';
+ if(sp.mode==='dip'){const tg=sp.trg,px=+$('px').value||0;
+  $('entH').textContent=`The first dip buy happened in ${pc(P.hits[0])} of paths`;
+  eh=`<p class="note">Share of paths where each dip level was reached${sp.dl?` before month ${sp.dl}`:''} and its tranche (${fmt(p.amt*sp.res/tg.length)}) was bought.</p>`+tg.map((t,i)=>`<div class="meter"><span>−${Math.round(t*100)}%${px?` (${usd(px*(1-t))})`:''}</span><div><div class="tr" style="width:${P.hits[i]*100}%"></div></div><output>${pc(P.hits[i])}</output></div>`).join('')+
+  (sp.dl?`<p>In ${pc(P.forced)} of paths the deadline came first, and the rest of the reserve went in at the month-${sp.dl} price.</p>`:`<p>With no deadline, an average of ${fmt(P.idle)} is still sitting in cash at the end.</p>`)+
+  `<p class="note">Waiting pays when Bitcoin falls first and costs when it rises first. In the base outlook Bitcoin drifts up on average, which is why going all in usually wins on the median while the dip plan softens the bad case.</p>`}
+ else if(sp.mode==='dca'){$('entH').textContent=`Your money goes in over ${sp.K} months`;
+  eh=`<p>${fmt(p.amt/sp.K)} a month is invested at your split until all ${fmt(p.amt)} is in. The rest earns the cash rate while it waits.</p><p class="note">Spreading out trades some expected return for a smaller chance of buying everything right before a crash. Compare the first two columns of the table above.</p>`}
+ else{$('entH').textContent='Everything goes in on day one';eh=`<p>All ${fmt(p.amt)} is invested now at your split. Switch "How the starting money goes in" to test spreading it out or waiting for dips.</p>`}
+ $('ent').innerHTML=eh;drawFan();drawMix()}
+
+function buildAsm(){const r=[['Bitcoin','mb','vb'],['Nasdaq-100','mn','vn']];
+ $('asm').innerHTML='<thead><tr><th>Asset</th><th>Expected return / yr</th><th>Volatility / yr</th><th>Typical growth</th></tr></thead><tbody>'+r.map(([n,m,v])=>`<tr><td>${n}</td><td><input type="number" step="0.5" data-k="${m}" aria-label="${n} return" value="${+(st[m]*100).toFixed(1)}"></td><td><input type="number" step="0.5" min="0" data-k="${v}" aria-label="${n} volatility" value="${+(st[v]*100).toFixed(1)}"></td><td>${pc(st[m]-st[v]**2/2)}</td></tr>`).join('')+
+ `<tr><td>Cash while waiting</td><td><input type="number" step="0.25" data-k="rc" aria-label="Cash rate" value="${+(st.rc*100).toFixed(2)}"></td><td>–</td><td>${pc(st.rc)}</td></tr><tr><td>Bitcoin–Nasdaq correlation</td><td><input type="number" step="0.05" min="-0.9" max="0.95" data-k="rho" data-raw="1" aria-label="Correlation" value="${st.rho}"></td><td></td><td></td></tr></tbody>`}
+$('asm').addEventListener('change',e=>{const t=e.target;if(!t.dataset.k)return;let v=+t.value||0;st[t.dataset.k]=t.dataset.raw?Math.max(-.9,Math.min(.95,v)):v/100;go()});
+
+let tm=0;
+function go(){ui();clearTimeout(tm);document.querySelector('.main').classList.add('busy');tm=setTimeout(()=>{
+ save();buildAsm();const yrs=+$('yrs').value;
+ par={amt:Math.max(1e4,+$('amt').value||1e6),top:Math.max(0,+$('top').value||0),years:yrs,M:yrs*12,P:+$('np').value,plan:plan()};
+ const X=paths(par.P,par.M,st.seed),sp=par.plan,lumpOf=w=>({...sp,w,mode:'lump'});
+ R={plan:run(par,X,sp,true),lump:run(par,X,lumpOf(sp.w),false),btc:run(par,X,{...lumpOf(1),reb:0},true),ndx:run(par,X,{...lumpOf(0),reb:0},true)};
+ const inv=par.amt+par.top*par.M;R.ps=stats(R.plan.fin,R.plan.mdd,inv,yrs);
+ R.mix=Array.from({length:11},(_,i)=>{const o=run(par,X,{...sp,w:i/10},false);return stats(o.fin,o.mdd,inv,yrs)});
+ render();document.querySelector('.main').classList.remove('busy')},40)}
+IDS.forEach(id=>$(id).addEventListener(id==='w'?'input':'change',go));
+['amt','px','res','trg'].forEach(id=>$(id).addEventListener('input',ui));
+$('sb').addEventListener('change',()=>{[st.mb,st.vb]=SB[$('sb').value];go()});
+$('sn').addEventListener('change',()=>{[st.mn,st.vn]=SN[$('sn').value];go()});
+$('rerun').addEventListener('click',()=>{st.seed=(Math.random()*2**31)|0;go()});
+$('reset').addEventListener('click',()=>{st={...DEF};$('f').reset();go()});
+$('f').addEventListener('submit',e=>e.preventDefault());
+go();
+const roF=new ResizeObserver(drawFan);roF.observe($('fan'));const roM=new ResizeObserver(drawMix);roM.observe($('mix'));
+}
+</script>
+</body>
+</html>

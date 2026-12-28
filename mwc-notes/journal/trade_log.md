@@ -1,0 +1,56 @@
+# Latte's trade log (local copy)
+
+Main journal (permanent): "MWC trade journal" Claude Doc, https://claude.ai/artifact/8qS473xGNoXfwQsMraQeRz
+Charts: t1_fig2_5m_entry.png (Figure 1 in the doc), t1_fig3_5m_after.png (Figure 2); trade #2: t2_user_chart.png (figure 1), t2_fig1_1m_trade.png (figure 2); trade #3: t3_user_chart.jpg (figure 1), t3_fig1_1m_trade.png (figure 2), in this folder.
+
+| # | Opened (UTC+7) | Market | Setup | Side | Entry | Stop | Risk | Result | Followed rules | Net |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 3 | 28 Dec 2026 17:09 | BTCUSDT perp, Bitunix | B rising wedge break, 1m (5 touches) under the 15m level 48,434 | Short | ~48,293 (Binance level) | ~48,435 (0.29%) | not recorded | SCRATCH (stop moved to entry at the BE line, confirmed by user) | Partly (7 pass, 4 weak, 2 fail) | ~-0.3 to -0.4R in fees; USDT not recorded |
+| 2 | 27 Dec 2026 22:14 | BTCUSDT perp, Bitunix | B falling wedge break, 1m (4 touches), after a sweep of the 22:06 low | Long | ~49,800 | ~49,730 (0.14%) | not recorded | WIN (user's record) | Partly (6 pass, 3 weak, 4 fail) | 2.2:1 before fees, no BE; USDT not recorded |
+| 1 | 25 Dec 2026 22:30 | BTCUSDT perp, Bitunix, 10x cross | A deviation (49,200.8 / 49,210.6 15m equal lows) | Long | ~49,270 | 49,087.9 (0.37%) | ~2.38 USDT | WIN (user's first trade) | Partly (user's call) | ~+4 USDT, 2:1 (user's record) |
+
+## Trade #1 key facts
+- Size ~0.0099 BTC (margin 49.06 at 10x, ~488 USDT). Opening fee 0.2926 USDT (taker 0.06%, VIP 0).
+- Sweep 22:10 wick 49,126, close 49,203. Rule trigger 22:20 (green dot wt -65 + RSI break 38.1 vs 37.1, close 49,361).
+  RSI closed back under its line at 22:25 (35.9 vs 36.5) = rule exit. User entered 22:30, after that.
+- Rule fails at entry: RSI line lost, no 4h/1h zone (nearest 49,540-49,700), stop 0.37% < 0.4%. Grade C.
+- Context: 4h stretched, 1h and 30m fresh red dots pointing down, 15m waiting; only the 5m turned up.
+- After entry: worst 49,145 (22:45); TP1 49,400 at 22:56; dip to 49,277 at 00:55 (stop-at-entry would be hit);
+  TP2/TP3 at 04:27; high 50,299 at 05:03 (5.7R).
+- Lessons: wait for the trigger close and check it holds; read 4h/1h first; 0.4% min stop;
+  reduce-only limit TPs; log the management used; grade the process.
+
+## Trade #2 key facts (Binance prices; Bitunix ~25 lower; user's chart axis = New York time)
+- Context: 20:32-20:36 crash 49,836 -> 49,258, bounce to 50,145 at 21:40. 5m/15m/1h above 50 and 200 EMA; 4h under its 200 EMA.
+- Wedge: upper 21:40 high 50,145 -> 22:10 high 49,833; lower 21:43 low 49,861 -> 22:06 49,787 -> 22:12 49,761.
+  Touches: 1 21:40 H, 2 21:43-22:06 L cluster, 3 22:10 H, 4 22:12 L = 4, so not a wedge by his 5-point rule. Apex ~22:19, break at ~84%.
+- Sweep: 22:11 close 49,783 under the 22:06 low; 22:12 wick 49,761 (also under the 1m 200 EMA 49,785), close 49,794.
+- Trigger 22:13: close 49,826 over the upper line (~49,802); RSI 48 vs line 41 (line 21:39 RSI 77 -> 22:05 50).
+  Cipher B: Binance green 22:04 (wt2 -58) only; user's chart green ~22:05/22:10/22:14 near the band.
+- Entry 22:14 open = Binance 49,826, at the visible-range POC 49,840-49,850. Never traded lower after entry.
+- TP ~49,953 Bitunix (21:49-21:52 lower highs 49,970-49,976) hit 22:28 (high 49,993). Measured move 50,099 (+0.55%) not hit by 22:37.
+- Fails: 4 touches, no 4h/1h zone (nearest 49,521-49,684), stop 0.14% < 0.4%, target 0.31% < 0.5%. Grade C.
+- Fees per 1,000 USDT: gross +3.07 / -1.41 (2.2:1); market in + market TP 0.7:1; market in + limit TP 0.9:1; limit in + limit TP 1.2:1.
+- Still to fill: size, fees and net PnL in USDT from Bitunix.
+
+## Trade #3 key facts (Binance prices read off the user's position tool, +-15; Bitunix ~10-30 lower)
+- Context: day high 50,419 (00:53) -> crash low 47,676 (14:45). 4h under 200 EMA; 1h/15m under 50 EMA; 1h green band dot printed 17:00.
+- Wedge (Wedge Finder rules, Python copy finds it at 16:27 on Bitunix and Binance; NOT on the user's chart at 18:20: default removal after 50 candles / SL hit, and no entry triangle visible, so likely not loaded): 1 14:35 H 48,126 | 2 14:45 L 47,676 | 3 15:45 H 48,368 | 4 16:10 L 48,157 | 5 16:27 H 48,431. Apex ~17:30, break at ~73%.
+- Level: touch 5 under the 15m swing low 48,434 (10:00); 15m highs 48,469 (13:00) / 48,500 (14:00) above.
+- Trigger: red band dot 16:29 (68); RSI breaks rising line 16:33; 5m red band dot 16:40; 16:42 close 48,313 under lower line; retest 16:54 48,396 fails.
+- Entry 17:09 ~48,293; stop ~48,435 (0.29%); TP ~47,807 = measured move (width 506 from 16:42 close); BE line ~48,129 (+0.34%).
+- After: worst 48,363 (17:18, 0.5R); best 48,146 (17:41, +0.30%, 1.03R) at touch-4 lows; back to entry 18:03; 18:12 high 48,455 through the original stop.
+- Fails: no 4h/1h zone (none 47,600-48,900), stop < 0.4%. Weak: dot 40 candles before entry, 1m up-cross 17:06 (-47) + 1h green dot, stop 4 pts over the high, 1m 50 EMA above. Grade B.
+- Fees per 1,000 USDT: gross +10.06 / -2.94 (3.4:1); market 2.1:1; limit in + limit TP 2.6:1. BE exit -1.20 (market) / -0.80 (limit in) = -0.41R / -0.27R.
+- Stop moved to entry at the BE line: confirmed by the user. Still to fill: size, fees, net PnL.
+- Bitunix levels: entry ~48,272, stop ~48,420, TP ~47,770, BE ~48,125; touch 5 48,414.4; 10:00 15m low 48,419.1; 17:41 low 48,130; 18:12 high 48,438.
+
+Note: the 1h rising wedge was not part of this trade (user's question about the indicator only), so it was removed from the journal.
+
+## VRVP before each entry (28 Dec analysis; last 200 candles per TF, 120 rows, from 1m candles)
+- Data: T1 Binance spot (the user's chart feed then; my 1h POC 47,233 matches their 30m/1h red POC line 47,229.72). T2/T3 Bitunix 1m from fapi.bitunix.com (shape matches the 92.jpg profile; Binance spot did NOT match, POC 47,968 vs ~48,350-48,415).
+- T1 long: equal lows 49,205 = bottom edge of the 1h node (49,207) and just inside the 15m node edge (49,171); wick 49,126 / stop 49,088 in the thin area below. Entry 49,270 = bottom edge of the small 1m/5m node. TP1 49,400 just under the main 1m/5m node (49,425-49,441); TP3 49,770 = 5m/15m POC (49,766/49,771).
+- T2 long: sweep wick 49,734 = bottom edge of the 15m node (49,734) and 1m node (49,721); stop 49,730 a few points under. Entry 49,799 = 1m/5m POC (49,801/49,803). TP 49,953 in the thin area above the node tops (49,817-49,872).
+- T3 short: entry 48,272 inside the 5m/15m/1h node (48,206-48,563), 5m POC 48,316; stop 48,420 inside the same node. 1m: entry at the 1m node bottom edge (48,264), wedge top just over its top edge (48,386). 17:41 low 48,130 = just under the HTF node bottom edge, in the thin area; 1m POC node 47,879-48,015 (POC 47,944) not reached.
+- Base rate: 32-38% of prices in each 1m range sit within 0.05% of some 1m/15m/1h node edge, so a single edge touch is weak evidence; T1 had 2 TFs + equal lows together.
+- Figure: vrvp_trades_1_3.png in this folder.

@@ -54,3 +54,18 @@ Note: the 1h rising wedge was not part of this trade (user's question about the 
 - T3 short: entry 48,272 inside the 5m/15m/1h node (48,206-48,563), 5m POC 48,316; stop 48,420 inside the same node. 1m: entry at the 1m node bottom edge (48,264), wedge top just over its top edge (48,386). 17:41 low 48,130 = just under the HTF node bottom edge, in the thin area; 1m POC node 47,879-48,015 (POC 47,944) not reached.
 - Base rate: 32-38% of prices in each 1m range sit within 0.05% of some 1m/15m/1h node edge, so a single edge touch is weak evidence; T1 had 2 TFs + equal lows together.
 - Figure: vrvp_trades_1_3.png in this folder.
+
+## Comparing trades: higher-timeframe (HTF) alignment and how far each ran (data in trade_compare.csv)
+Method (keep the same for every new trade so they compare):
+- Trend per TF (15m/1h/4h, last closed candle at entry, Binance candles): close vs 50 and 200 EMA, 50 EMA slope over 10 bars, last two confirmed swing highs/lows (pivots k=3). Script: ../analysis/htf/htf.py.
+- "With the 1h" = 1h trend on my side, no 1h EMA/level within 1R against me, no fresh opposite 1h Cipher B dot.
+- Room = distance to the next untaken 15m/1h swing in my direction, in R.
+- Ran = furthest price went my way before the ORIGINAL stop was hit (48h max), in R and %. Script: ../analysis/htf/run_before_stop.py.
+| # | Side | 15m | 1h | 4h | With 1h | Room | Ran | Taken |
+|---|---|---|---|---|---|---|---|---|
+| 1 | long | pullback | up | bounce under 200 EMA | yes | 3.4R / 6.4R | 5.7R (+2.1%) | ~2R |
+| 2 | long | up | up | squeeze under 200 EMA | yes | ~6R / ~7R | 9.2R (+1.3%) | 2.2R |
+| 3 | short | down | on its 200 EMA + green dot | down | no | 4.4R | 1.0R (+0.3%) | 0 (BE) |
+- So far: the 2 trades with the 1h ran 5.7R and 9.2R; the one into 1h support ran 1.0R. 3 trades only: a pattern to watch, not proof.
+- MWC: "counter-trend = smaller and higher risk" [said V9].
+- Open offer: tag the 52 v5 backtest trades with/against the 1h and compare how far they ran.

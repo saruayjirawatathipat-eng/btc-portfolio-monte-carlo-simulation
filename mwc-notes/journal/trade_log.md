@@ -6,7 +6,7 @@ Charts: t1_fig2_5m_entry.png (Figure 1 in the doc), t1_fig3_5m_after.png (Figure
 | # | Opened (UTC+7) | Market | Setup | Side | Entry | Stop | Risk | Result | Followed rules | Net |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 5 | 29 Dec 2026 20:10 | ZECUSDT perp, Bitunix | Mean reversion to the 5m 50 EMA after a close back under the 15:40 high 821.64, against the 15m and 1h | Short | 820.77 | 823.68 (0.35%) | not recorded | LOSS (stopped 20:33 by the 824.67 wick) | No (counter-trend; stop under the 19:50 high) | -1R; USDT not recorded |
-| 4 | 29 Dec 2026 19:30 | ZECUSDT perp, Bitunix | Breakout of the falling trendline + 5m BOS 817.22, entered on the retest | Long | 817.29 | 811.95 (0.65%) | not recorded | WIN (closed ~820.77 on a 5m RSI line break, flipped short) | Partly (exit not by his invalidation rule) | +0.65R; about +5 USDT (user) |
+| 4 | 29 Dec 2026 19:30 | ZECUSDT perp, Bitunix | Breakout of the falling trendline + 5m BOS 817.22, entered on the retest | Long | 817.29 | 811.95 (0.65%) | not recorded | WIN (closed ~820.77 on a 5m RSI line break, flipped short; TP1/TP hit later at 21:12/21:31) | Partly (exit not by his invalidation rule) | +0.65R; about +5 USDT (user) |
 | 3 | 28 Dec 2026 17:09 | BTCUSDT perp, Bitunix | B rising wedge break, 1m (5 touches) under the 15m level 48,434 | Short | ~48,293 (Binance level) | ~48,435 (0.29%) | not recorded | SCRATCH (stop moved to entry at the BE line, confirmed by user) | Partly (7 pass, 4 weak, 2 fail) | ~-0.3 to -0.4R in fees; USDT not recorded |
 | 2 | 27 Dec 2026 22:14 | BTCUSDT perp, Bitunix | B falling wedge break, 1m (4 touches), after a sweep of the 22:06 low | Long | ~49,800 | ~49,730 (0.14%) | not recorded | WIN (user's record) | Partly (6 pass, 3 weak, 4 fail) | 2.2:1 before fees, no BE; USDT not recorded |
 | 1 | 25 Dec 2026 22:30 | BTCUSDT perp, Bitunix, 10x cross | A deviation (49,200.8 / 49,210.6 15m equal lows) | Long | ~49,270 | 49,087.9 (0.37%) | ~2.38 USDT | WIN (user's first trade) | Partly (user's call) | ~+4 USDT, 2:1 (user's record) |
@@ -50,11 +50,11 @@ Charts: t1_fig2_5m_entry.png (Figure 1 in the doc), t1_fig3_5m_after.png (Figure
 ## Trades #4 and #5 key facts (ZEC, Bitunix candles; user's chart axis = New York time; levels read off the chart +-0.05)
 - User's lesson (their words): "shouldn't counter trend trade in a mean reversion set up. Better if exhaustion set ups but correct trend. Or else just dont trade."
 - #4 long: 18:20 low 810.12; 5m green band dots 18:00/18:15; RSI ~33. 19:25 close 817.62 above the 18:25 high 817.22 (BOS) and the falling trendline from the 11:05 high 832.50. Entry 817.29 (19:30), stop 811.95 (19:00 low 811.92), TP1 826.26, TP 832.28.
-  Closed ~820.77 at 20:10 when the 5m RSI closed under the rising line from the 18:15 low (RSI 57); red band dot 20:00. Lowest close after entry 817.84 (19:40), never under 817.22 = not invalidated by his rule. Peak 824.67 at 20:33 (+1.38R), stop never hit.
+  Closed ~820.77 at 20:10 when the 5m RSI closed under the rising line from the 18:15 low (RSI 57); red band dot 20:00. Lowest close after entry 817.84 (19:40), never under 817.22 = not invalidated by his rule. Peak 824.67 at 20:33, dip 816.90 at 20:45 (a stop at entry would have been hit), TP1 826.26 at 21:12, TP 832.28 at 21:31 (1m spike 826.6 -> 852.8, volume ~10x). High 853.22 at 21:33 (+6.73R); 842.00 at 21:48. Stop never hit (as of 21:48).
 - #5 short: entry 820.77 (20:10), stop 823.68, TP 817.45 (5m 50 EMA, 1.14R). 15:40 high 821.64: 19:50 close 822.01 above, 19:55 821.13 under, 20:05 822.16 above, 20:10 820.30 under.
   Missing: trend (15m broke up at 19:45, 1h up); stop 0.19 under the 19:50 high 823.87 (his rule: just above the sweep high); RSI max 66, no divergence at entry.
   20:20 close 823.06 back above 821.64 and above the user's falling line from the 19:50 high = invalidation (~-0.8R). 20:33 wick 824.67 hit the stop. A stop above 824.7 would have survived by 0.03 but makes the target 0.85R.
-  After: RSI lower highs 66.2/64.7/62.6 vs price higher highs; red band dot 20:35; low 816.90 at 20:45 (target hit 12 min after the stop).
+  After: RSI lower highs 66.2/64.7/62.6 vs price higher highs; red band dot 20:35; low 816.90 at 20:45 (target hit 12 min after the stop). Then 853.22 at 21:33: without the stop -11.2R (-7.3R at 21:48).
 - VRVP (200 candles): 5m/15m main block 811.6-819.6, thin area, next block 824.4-828.5; 1h/4h POCs 807.5/806.7. Price turned at 824.67 on the next block's bottom edge.
 - Still to fill: size, fees and USDT PnL for both. Scripts: ../analysis/zec/.
 
@@ -79,8 +79,8 @@ Method (keep the same for every new trade so they compare):
 | 1 | long | pullback | up | bounce under 200 EMA | yes | 3.4R / 6.4R | 5.7R (+2.1%) | ~2R |
 | 2 | long | up | up | squeeze under 200 EMA | yes | ~6R / ~7R | 9.2R (+1.3%) | 2.2R |
 | 3 | short | down | on its 200 EMA + green dot | down | no | 4.4R | 1.0R (+0.3%) | 0 (BE) |
-| 4 | long (ZEC) | squeeze | up | lower highs/lows, above both EMAs | yes | 0.8R / 2.85R | 1.4R (+0.9%), stop not hit | +0.65R |
+| 4 | long (ZEC) | squeeze | up | lower highs/lows, above both EMAs | yes | 0.8R / 2.85R | 6.7R (+4.4%) so far, stop not hit | +0.65R |
 | 5 | short (ZEC) | just broke up | up | lower highs/lows, above both EMAs | no | 1.14R (50 EMA) | 0.35R (+0.13%) | -1R |
-- So far: the 3 trades with the 1h ran 5.7R, 9.2R and 1.4R (#4 closed early; its stop was never hit); the 2 against it ran 1.0R and 0.35R. 5 trades only: a pattern to watch, not proof.
+- So far: the 3 trades with the 1h ran 5.7R, 9.2R and 6.7R so far (#4 closed early; its stop hasn't been hit); the 2 against it ran 1.0R and 0.35R. 5 trades only: a pattern to watch, not proof.
 - MWC: "counter-trend = smaller and higher risk" [said V9].
 - Open offer: tag the 52 v5 backtest trades with/against the 1h and compare how far they ran.

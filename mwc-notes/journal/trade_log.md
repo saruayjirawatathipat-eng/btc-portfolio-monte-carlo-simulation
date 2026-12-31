@@ -1,10 +1,11 @@
 # Latte's trade log (local copy)
 
 Main journal (permanent): "MWC trade journal" Claude Doc, https://claude.ai/artifact/8qS473xGNoXfwQsMraQeRz
-Charts: t1_fig2_5m_entry.png (Figure 1 in the doc), t1_fig3_5m_after.png (Figure 2); trade #2: t2_user_chart.png (figure 1), t2_fig1_1m_trade.png (figure 2); trade #3: t3_user_chart.jpg (figure 1), t3_fig1_1m_trade.png (figure 2); trades #4/#5: t4_t5_user_chart.jpg (figure 1), t4_t5_zec_5m.png (figure 2), in this folder.
+Charts: t1_fig2_5m_entry.png (Figure 1 in the doc), t1_fig3_5m_after.png (Figure 2); trade #2: t2_user_chart.png (figure 1), t2_fig1_1m_trade.png (figure 2); trade #3: t3_user_chart.jpg (figure 1), t3_fig1_1m_trade.png (figure 2); trades #4/#5: t4_t5_user_chart.jpg (figure 1), t4_t5_zec_5m.png (figure 2); trade #6: t6_user_chart.png (figure 1), t6_fig1_5m_trade.png (figure 2), in this folder. Zoomable copies: zoom_gallery.html (the Trade charts page).
 
 | # | Opened (UTC+7) | Market | Setup | Side | Entry | Stop | Risk | Result | Followed rules | Net |
 |---|---|---|---|---|---|---|---|---|---|---|
+| 6 | 31 Dec 2026 20:55 | BTCUSDT (chart: Binance spot) | Continuation short on a 5m RSI break under the 15m falling trendline | Short | 50,896.72 | 51,077.03 (0.35%) | not recorded | LOSS (stopped 21:31 by the 21:30 spike to 51,123.71) | No (against the 1h; entry at the POC mid-squeeze; green dot 10 min before) | -1R; USDT not recorded |
 | 5 | 29 Dec 2026 20:10 | ZECUSDT perp, Bitunix | Mean reversion to the 5m 50 EMA after a close back under the 15:40 high 821.64, against the 15m and 1h | Short | 820.77 | 823.68 (0.35%) | not recorded | LOSS (stopped 20:33 by the 824.67 wick) | No (counter-trend; stop under the 19:50 high) | -1R; USDT not recorded |
 | 4 | 29 Dec 2026 19:30 | ZECUSDT perp, Bitunix | Breakout of the falling trendline + 5m BOS 817.22, entered on the retest | Long | 817.29 | 811.95 (0.65%) | not recorded | WIN (closed ~820.77 on a 5m RSI line break, flipped short; TP1/TP hit later at 21:12/21:31) | Partly (exit not by his invalidation rule) | +0.65R; about +5 USDT (user) |
 | 3 | 28 Dec 2026 17:09 | BTCUSDT perp, Bitunix | B rising wedge break, 1m (5 touches) under the 15m level 48,434 | Short | ~48,293 (Binance level) | ~48,435 (0.29%) | not recorded | SCRATCH (stop moved to entry at the BE line, confirmed by user) | Partly (7 pass, 4 weak, 2 fail) | ~-0.3 to -0.4R in fees; USDT not recorded |
@@ -58,6 +59,17 @@ Charts: t1_fig2_5m_entry.png (Figure 1 in the doc), t1_fig3_5m_after.png (Figure
 - VRVP (200 candles): 5m/15m main block 811.6-819.6, thin area, next block 824.4-828.5; 1h/4h POCs 807.5/806.7. Price turned at 824.67 on the next block's bottom edge.
 - Still to fill: size, fees and USDT PnL for both. Scripts: ../analysis/zec/.
 
+## Trade #6 key facts (Binance spot = the user's chart feed: 5m EMA50/200 match to the dollar; chart axis = New York time)
+- User's thesis: continuation, 15m bearish with a falling trendline, 5m RSI bearish; RSI break down read as exhaustion.
+- HTF at 20:55: 5m down (LH 51,084->51,073, LL 50,849->50,821; under flat EMA50 50,976). 15m squeeze: lower highs 51,692 (08:00) -> 51,362 (14:45) -> 51,185 (18:30), higher lows 50,680 (16:15) -> 50,849 (19:15), above rising EMA50 50,793 / EMA200 49,670.
+  1h up: above rising EMA50 49,643 (+1.46%/10) and EMA200 48,711; pausing under 51,692. 4h: rally from 47,676 into its 200 EMA 51,091.
+- 5m RSI 45 at entry (20:50 close); Cipher B green band dot at 20:45. No exhaustion for a short.
+- VRVP (200 candles): 5m/15m/1h one block ~50,780-51,315; 1m/5m POC 50,896/50,900 = entry. Stop inside the block. TP1 50,671.80 below it. Chart's red POC line 50,991.52 (visible range).
+- Room: untaken lows 50,821 (0.42R), 50,744 (17:27, 0.85R), 50,680 (1.20R); 15m EMA50 0.57R below.
+- Path: 21:00-21:12 up to 51,044 (0.82R against); 21:24 low 50,739.42 (+0.87R, +0.31%, swept the 17:27 low); 21:30 candle spike to 51,123.71, stop hit 21:31 (1m high 51,099.66). 50,964 at 21:36.
+- Stop 3.6 above the 20:00 high 51,073.45, under the 15m lower high 51,185. A stop above 51,185: risk ~290, TP1 <0.8R.
+- Still to fill: exchange used, size, fees and USDT PnL. Scripts: ../analysis/t6/.
+
 Note: the 1h rising wedge was not part of this trade (user's question about the indicator only), so it was removed from the journal.
 
 ## VRVP before each entry (28 Dec analysis; last 200 candles per TF, 120 rows, from 1m candles)
@@ -81,6 +93,7 @@ Method (keep the same for every new trade so they compare):
 | 3 | short | down | on its 200 EMA + green dot | down | no | 4.4R | 1.0R (+0.3%) | 0 (BE) |
 | 4 | long (ZEC) | squeeze | up | lower highs/lows, above both EMAs | yes | 0.8R / 2.85R | 6.7R (+4.4%) so far, stop not hit | +0.65R |
 | 5 | short (ZEC) | just broke up | up | lower highs/lows, above both EMAs | no | 1.14R (50 EMA) | 0.35R (+0.13%) | -1R |
-- So far: the 3 trades with the 1h ran 5.7R, 9.2R and 6.7R so far (#4 closed early; its stop hasn't been hit); the 2 against it ran 1.0R and 0.35R. 5 trades only: a pattern to watch, not proof.
+| 6 | short (BTC) | squeeze above rising EMAs | up | into its 200 EMA | no | 0.42R / 0.85R / 1.2R | 0.87R (+0.31%) | -1R |
+- So far: the 3 trades with the 1h ran 5.7R, 9.2R and 6.7R so far (#4 closed early; its stop hasn't been hit); the 3 against it ran 1.0R, 0.35R and 0.87R. 6 trades only: a pattern to watch, not proof.
 - MWC: "counter-trend = smaller and higher risk" [said V9].
 - Open offer: tag the 52 v5 backtest trades with/against the 1h and compare how far they ran.
